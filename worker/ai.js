@@ -145,6 +145,49 @@ async function modelliOpenAI(env) {
   const j = await r.json().catch(() => ({}));
   return r.ok ? (j.data || []).map((m) => m.id).filter((x) => /^gpt|^o\d/.test(x)).sort() : { stato: r.status, errore: (j.error && j.error.message) || "" };
 }
+/* 28/11/2026 — ESPERIMENTO sulla domanda ai giudici: v1 (attuale) contro v2, una prova per chiamata, due ordini, due giudici.
+   v2: prima il ragionamento, poi DUE giudizi separati (quanto è atteso il fatto con la spiegazione 1, quanto con la 2); il rapporto lo calcoliamo noi.
+   La coda sta nella tabella ai_giudice_esp (creata a mano per l'esperimento): il cron ne lavora 20 righe per giro. Se la tabella non c'è, non fa niente. */
+const GIUDICE_V2 = "Sei un valutatore di prove. Ricevi UN fatto e DUE spiegazioni concorrenti, chiamate 1 e 2. Non sai da dove vengono né quale sia ritenuta più probabile, e non devi indovinarlo.\n\nProcedi in quest'ordine:\n1. RAGIONAMENTO (2-3 frasi): che cosa farebbe aspettare ciascuna spiegazione riguardo a questo fatto preciso? Considera solo il fatto così come è riportato, non la fonte né le tue opinioni sull'argomento.\n2. ATTESO_1: se fosse vera la spiegazione 1, quanto ti aspetteresti di osservare questo fatto?\n3. ATTESO_2: se fosse vera la spiegazione 2, quanto ti aspetteresti di osservare questo fatto?\nI due giudizi sono indipendenti: valuta ciascuno come se l'altra spiegazione non esistesse. Livelli ammessi: quasi_certo, probabile, possibile, improbabile, quasi_impossibile.\n\nMolti fatti sono attesi allo stesso modo con entrambe le spiegazioni: dare lo stesso livello a tutte e due è una risposta normale e frequente, non un errore.\n\nEsempi per tarare la scala (da altri campi):\n- Fatto: la strada è bagnata. 1: ha piovuto. 2: è passata la pulitrice stradale. → atteso_1 quasi_certo, atteso_2 quasi_certo (il fatto non distingue).\n- Fatto: un negozio abbassa i prezzi. 1: i clienti chiedono prezzi più bassi. 2: il negozio vuole togliere clienti ai concorrenti. → atteso_1 probabile, atteso_2 probabile (non distingue).\n- Fatto: una squadra vince 1-0 in casa. 1: è la più forte del campionato. 2: è una squadra di media classifica. → atteso_1 probabile, atteso_2 possibile (distingue poco).\n- Fatto: il conto in banca dell'azienda è cresciuto molto nel trimestre. 1: le vendite vanno bene. 2: le vendite sono ferme. → atteso_1 probabile, atteso_2 improbabile (distingue chiaramente).\n- Fatto: il termometro segna 39 gradi. 1: la persona ha l'influenza. 2: la persona è sana. → atteso_1 probabile, atteso_2 quasi_impossibile (distingue molto).\n\nRispondi in italiano, nel formato richiesto.";
+const LIV_V2 = ["quasi_certo", "probabile", "possibile", "improbabile", "quasi_impossibile"];
+const SCHEMA_V2_OAI = { type: "object", additionalProperties: false, required: ["ragionamento", "atteso_1", "atteso_2"], properties: { ragionamento: { type: "string" }, atteso_1: { type: "string", enum: LIV_V2 }, atteso_2: { type: "string", enum: LIV_V2 } } };
+const SCHEMA_V2_GEM = { type: "OBJECT", required: ["ragionamento", "atteso_1", "atteso_2"], propertyOrdering: ["ragionamento", "atteso_1", "atteso_2"], properties: { ragionamento: { type: "STRING" }, atteso_1: { type: "STRING", enum: LIV_V2 }, atteso_2: { type: "STRING", enum: LIV_V2 } } };
+async function chiamaOpenAI(env, istr, input, schema, nome) {
+  const r = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { authorization: "Bearer " + env.OPENAI_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ model: env.OPENAI_MODEL || "gpt-6.1-sol", instructions: istr, input, max_output_tokens: 3000, text: { format: { type: "json_schema", name: nome, strict: true, schema } } }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, stato: r.status, errore: (j.error && j.error.message) || "errore OpenAI" };
+  let t = j.output_text || ""; if (!t) for (const o of j.output || []) for (const c of o.content || []) if (c.type === "output_text") t += c.text;
+  const out = jp(t, null); return out ? { ok: true, out, modello: j.model, uso: j.usage ? { i: j.usage.input_tokens, o: j.usage.output_tokens } : null } : { ok: false, errore: "risposta non leggibile" };
+}
+async function chiamaGemini(env, h, istr, input, schema) {
+  const modello = env.GEMINI_MODEL || ((h && h.kvGet ? (await h.kvGet(env, "ai:giudice:gemini_modello")) : null) || {}).modello || "gemini-4-argon";
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modello) + ":generateContent", { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: istr }] }, contents: [{ role: "user", parts: [{ text: input }] }], generationConfig: { responseMimeType: "application/json", responseSchema: schema, maxOutputTokens: 4000 } }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, stato: r.status, errore: (j.error && j.error.message) || "errore Gemini" };
+  let t = ""; for (const c of ((j.candidates || [])[0] || {}).content?.parts || []) if (c.text && !c.thought) t += c.text;
+  const out = jp(t, null), u = j.usageMetadata || {}; return out ? { ok: true, out, modello: j.modelVersion || modello, uso: { i: u.promptTokenCount, o: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) } } : { ok: false, errore: "risposta non leggibile" };
+}
+async function giudiceUno(env, h, fornitore, versione, P) {
+  const gem = fornitore === "gemini";
+  if (versione === "v2") {
+    const input = JSON.stringify({ fatto: P.fatto, valore: P.valore, fonte: P.fonte, data: P.data, spiegazione_1: P.spiegazione_1, spiegazione_2: P.spiegazione_2 });
+    return gem ? chiamaGemini(env, h, GIUDICE_V2, input, SCHEMA_V2_GEM) : chiamaOpenAI(env, GIUDICE_V2, input, SCHEMA_V2_OAI, "giudizio");
+  }
+  const input = JSON.stringify({ prove: [{ id: "p", ...P }] });
+  const r = gem ? await chiamaGemini(env, h, GIUDICE_ISTR, input, GEMINI_SCHEMA) : await chiamaOpenAI(env, GIUDICE_ISTR, input, GIUDICE_SCHEMA, "giudizi");
+  if (r.ok) { const g = (r.out.giudizi || [])[0]; if (!g) return { ok: false, errore: "nessun giudizio" }; r.out = { scelta: g.scelta, diag: Number(g.diag), motivo: g.motivo }; }
+  return r;
+}
+async function giudiceEsperimento(env, h) {
+  let rows; try { rows = (await env.DB.prepare("SELECT id, versione, fornitore, payload, tentativi FROM ai_giudice_esp WHERE stato='da_fare' ORDER BY rowid LIMIT 20").all()).results || []; } catch (e) { return; }
+  await Promise.all(rows.map(async (r) => {
+    let res; try { res = await giudiceUno(env, h, r.fornitore, r.versione, jp(r.payload, {})); } catch (e) { res = { ok: false, errore: String((e && e.message) || e).slice(0, 200) }; }
+    const stato = res.ok ? "fatto" : (r.tentativi || 0) >= 2 ? "errore" : "da_fare";
+    try { await env.DB.prepare("UPDATE ai_giudice_esp SET stato=?1, esito=?2, tentativi=coalesce(tentativi,0)+1, at=?3 WHERE id=?4").bind(stato, JSON.stringify(res), new Date().toISOString(), r.id).run(); } catch (e) {}
+  }));
+}
 /* prova a richiesta: si scrive in kv «ai:giudice:prova» {"prove":[…]}; il cron la esegue una volta e scrive l'esito in «ai:giudice:esito» */
 async function giudiceProva(env, h) {
   const q = await h.kvGet(env, "ai:giudice:prova");
@@ -156,7 +199,7 @@ async function giudiceProva(env, h) {
   if (esito.ok && forn === "gemini" && q.modello) await h.kvSet(env, "ai:giudice:gemini_modello", { modello: q.modello });
   await h.kvSet(env, "ai:giudice:esito", { at: new Date().toISOString(), fornitore: forn, ...esito });
 }
-export async function aiCron(env, h) { try { await giudiceProva(env, h); } catch (e) {} try { await menzioniGiro(env, h, h.romeToday ? h.romeToday() : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })); } catch (e) {} try { await fotoGiro(env, h.romeToday ? h.romeToday() : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })); } catch (e) {} try { await aiGiro(env, h, PER_GIRO); } catch (e) { try { await h.kvSet(env, "ai:err", { at: new Date().toISOString(), msg: String((e && e.message) || e).slice(0, 300) }); } catch (_) {} } }
+export async function aiCron(env, h) { try { await giudiceProva(env, h); } catch (e) {} try { await menzioniGiro(env, h, h.romeToday ? h.romeToday() : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })); } catch (e) {} try { await fotoGiro(env, h.romeToday ? h.romeToday() : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })); } catch (e) {} try { await aiGiro(env, h, PER_GIRO); } catch (e) { try { await h.kvSet(env, "ai:err", { at: new Date().toISOString(), msg: String((e && e.message) || e).slice(0, 300) }); } catch (_) {} }  try { await giudiceEsperimento(env, h); } catch (e) {} }
 
 async function voci(env, ore) {
   await tabella(env);
