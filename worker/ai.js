@@ -212,7 +212,37 @@ async function giudiceProva(env, h) {
   if (esito.ok && forn === "gemini" && q.modello) await h.kvSet(env, "ai:giudice:gemini_modello", { modello: q.modello });
   await h.kvSet(env, "ai:giudice:esito", { at: new Date().toISOString(), fornitore: forn, ...esito });
 }
-export async function aiCron(env, h) { try { await giudiceProva(env, h); } catch (e) {} try { await menzioniGiro(env, h, h.romeToday ? h.romeToday() : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })); } catch (e) {} try { await fotoGiro(env, h.romeToday ? h.romeToday() : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })); } catch (e) {} try { await aiGiro(env, h, PER_GIRO); } catch (e) { try { await h.kvSet(env, "ai:err", { at: new Date().toISOString(), msg: String((e && e.message) || e).slice(0, 300) }); } catch (_) {} }  try { await giudiceEsperimento(env, h); } catch (e) {} }
+/* revisione del metodo: due revisori esterni (GPT e Gemini) ricevono il metodo completo con scopo, vincoli, un caso reale e i difetti noti, e cercano difetti.
+   Si attiva scrivendo in kv «ai:revisione:richiesta» {id, testo, consegna}; il cron la esegue una volta e scrive «ai:revisione:esito». Claude non fa da revisore: ha costruito il metodo. */
+const REV_LIV = ["alto", "medio", "basso"];
+const REV_OAI = { type: "object", additionalProperties: false, required: ["difetti", "non_valutabile", "giudizio_complessivo"], properties: { difetti: { type: "array", items: { type: "object", additionalProperties: false, required: ["titolo", "dove", "cosa_sbaglia", "test", "danno", "gia_noto"], properties: { titolo: { type: "string" }, dove: { type: "string" }, cosa_sbaglia: { type: "string" }, test: { type: "string" }, danno: { type: "string", enum: REV_LIV }, gia_noto: { type: "boolean" } } } }, non_valutabile: { type: "array", items: { type: "string" } }, giudizio_complessivo: { type: "string" } } };
+const REV_GEM = { type: "OBJECT", required: ["difetti", "non_valutabile", "giudizio_complessivo"], properties: { difetti: { type: "ARRAY", items: { type: "OBJECT", required: ["titolo", "dove", "cosa_sbaglia", "test", "danno", "gia_noto"], properties: { titolo: { type: "STRING" }, dove: { type: "STRING" }, cosa_sbaglia: { type: "STRING" }, test: { type: "STRING" }, danno: { type: "STRING", enum: REV_LIV }, gia_noto: { type: "BOOLEAN" } } } }, non_valutabile: { type: "ARRAY", items: { type: "STRING" } }, giudizio_complessivo: { type: "STRING" } } };
+async function revisoreOpenAI(env, istr, testo) {
+  const r = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { authorization: "Bearer " + env.OPENAI_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ model: env.OPENAI_MODEL || "gpt-6.1-sol", instructions: istr, input: testo, max_output_tokens: 30000, text: { format: { type: "json_schema", name: "revisione", strict: true, schema: REV_OAI } } }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, stato: r.status, errore: (j.error && j.error.message) || "errore OpenAI" };
+  let t = j.output_text || ""; if (!t) for (const o of j.output || []) for (const c of o.content || []) if (c.type === "output_text") t += c.text;
+  const out = jp(t, null); return out ? { ok: true, out, modello: j.model, uso: j.usage ? { i: j.usage.input_tokens, o: j.usage.output_tokens } : null } : { ok: false, errore: "risposta non leggibile (" + (j.status || "?") + ")" };
+}
+async function revisoreGemini(env, h, istr, testo) {
+  const modello = env.GEMINI_MODEL || ((h && h.kvGet ? (await h.kvGet(env, "ai:giudice:gemini_modello")) : null) || {}).modello || "gemini-4-argon";
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modello) + ":generateContent", { method: "POST", headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: istr }] }, contents: [{ role: "user", parts: [{ text: testo }] }], generationConfig: { responseMimeType: "application/json", responseSchema: REV_GEM, maxOutputTokens: 40000 } }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, stato: r.status, errore: (j.error && j.error.message) || "errore Gemini" };
+  let t = ""; for (const c of ((j.candidates || [])[0] || {}).content?.parts || []) if (c.text && !c.thought) t += c.text;
+  const out = jp(t, null), u = j.usageMetadata || {}; return out ? { ok: true, out, modello: j.modelVersion || modello, uso: { i: u.promptTokenCount, o: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) } } : { ok: false, errore: "risposta non leggibile (" + (((j.candidates || [])[0] || {}).finishReason || "?") + ")" };
+}
+async function revisioneMetodo(env, h) {
+  const q = await h.kvGet(env, "ai:revisione:richiesta");
+  if (!q || !q.testo || !q.consegna || q.fatta) return;
+  await h.kvSet(env, "ai:revisione:richiesta", { ...q, fatta: new Date().toISOString() });
+  const prova = (f) => f().catch((e) => ({ ok: false, errore: String((e && e.message) || e).slice(0, 300) }));
+  const [openai, gemini] = await Promise.all([prova(() => revisoreOpenAI(env, q.consegna, q.testo)), prova(() => revisoreGemini(env, h, q.consegna, q.testo))]);
+  await h.kvSet(env, "ai:revisione:esito", { at: new Date().toISOString(), id: q.id || null, openai, gemini });
+}
+export async function aiCron(env, h) { try { await giudiceProva(env, h); } catch (e) {} try { await menzioniGiro(env, h, h.romeToday ? h.romeToday() : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })); } catch (e) {} try { await fotoGiro(env, h.romeToday ? h.romeToday() : new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Rome" })); } catch (e) {} try { await aiGiro(env, h, PER_GIRO); } catch (e) { try { await h.kvSet(env, "ai:err", { at: new Date().toISOString(), msg: String((e && e.message) || e).slice(0, 300) }); } catch (_) {} }  try { await giudiceEsperimento(env, h); } catch (e) {} try { await revisioneMetodo(env, h); } catch (e) {} }
 
 async function voci(env, ore) {
   await tabella(env);
