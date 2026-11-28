@@ -169,24 +169,27 @@ async function chiamaGemini(env, h, istr, input, schema) {
   let t = ""; for (const c of ((j.candidates || [])[0] || {}).content?.parts || []) if (c.text && !c.thought) t += c.text;
   const out = jp(t, null), u = j.usageMetadata || {}; return out ? { ok: true, out, modello: j.modelVersion || modello, uso: { i: u.promptTokenCount, o: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) } } : { ok: false, errore: "risposta non leggibile" };
 }
-/* terzo giudice: Claude via API Anthropic (chiave ANTHROPIC_API_KEY, modello ANTHROPIC_MODEL o Sonnet 5.5). La risposta strutturata passa da uno strumento obbligato. */
-async function chiamaClaude(env, istr, input, schema, nome) {
+/* terzo giudice: Claude via API Anthropic (chiave ANTHROPIC_API_KEY, modello ANTHROPIC_MODEL o Sonnet 5.5). */
+/* Claude non accetta lo strumento obbligato su questo modello: si usa l'uscita strutturata (output_config.format). I numeri della scala passano come testo. */
+const CLAUDE_SCHEMA = { type: "object", additionalProperties: false, required: ["giudizi"], properties: { giudizi: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "scelta", "diag", "motivo"], properties: { id: { type: "string" }, scelta: { type: "string", enum: ["1", "2", "nessuna"] }, diag: { type: "string", enum: ["1", "1.5", "2", "3", "5"] }, motivo: { type: "string" } } } } } };
+async function chiamaClaude(env, istr, input, schema) {
   if (!env.ANTHROPIC_API_KEY) return { ok: false, errore: "manca ANTHROPIC_API_KEY" };
   const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: env.ANTHROPIC_MODEL || "claude-sonnet-5-5", max_tokens: 2000, system: istr, messages: [{ role: "user", content: input }], tools: [{ name: nome, description: "Registra il giudizio nel formato richiesto.", input_schema: schema }], tool_choice: { type: "tool", name: nome } }) });
+    body: JSON.stringify({ model: env.ANTHROPIC_MODEL || "claude-sonnet-5-5", max_tokens: 3000, system: istr, messages: [{ role: "user", content: input }], output_config: { format: { type: "json_schema", schema } } }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) return { ok: false, stato: r.status, errore: (j.error && j.error.message) || "errore Anthropic" };
-  const b = (j.content || []).find((c) => c.type === "tool_use"), out = b && b.input;
-  return out && typeof out === "object" ? { ok: true, out, modello: j.model, uso: j.usage ? { i: j.usage.input_tokens, o: j.usage.output_tokens } : null } : { ok: false, errore: "risposta non leggibile" };
+  let t = ""; for (const c of j.content || []) if (c.type === "text") t += c.text;
+  const out = jp(t, null);
+  return out ? { ok: true, out, modello: j.model, uso: j.usage ? { i: j.usage.input_tokens, o: j.usage.output_tokens } : null } : { ok: false, errore: "risposta non leggibile (" + (j.stop_reason || "?") + ")" };
 }
 async function giudiceUno(env, h, fornitore, versione, P) {
   const gem = fornitore === "gemini", cla = fornitore === "claude";
   if (versione === "v2") {
     const input = JSON.stringify({ fatto: P.fatto, valore: P.valore, fonte: P.fonte, data: P.data, spiegazione_1: P.spiegazione_1, spiegazione_2: P.spiegazione_2 });
-    return cla ? chiamaClaude(env, GIUDICE_V2, input, SCHEMA_V2_OAI, "giudizio") : gem ? chiamaGemini(env, h, GIUDICE_V2, input, SCHEMA_V2_GEM) : chiamaOpenAI(env, GIUDICE_V2, input, SCHEMA_V2_OAI, "giudizio");
+    return cla ? chiamaClaude(env, GIUDICE_V2, input, SCHEMA_V2_OAI) : gem ? chiamaGemini(env, h, GIUDICE_V2, input, SCHEMA_V2_GEM) : chiamaOpenAI(env, GIUDICE_V2, input, SCHEMA_V2_OAI, "giudizio");
   }
   const input = JSON.stringify({ prove: [{ id: "p", ...P }] });
-  const r = cla ? await chiamaClaude(env, GIUDICE_ISTR, input, GIUDICE_SCHEMA, "giudizi") : gem ? await chiamaGemini(env, h, GIUDICE_ISTR, input, GEMINI_SCHEMA) : await chiamaOpenAI(env, GIUDICE_ISTR, input, GIUDICE_SCHEMA, "giudizi");
+  const r = cla ? await chiamaClaude(env, GIUDICE_ISTR, input, CLAUDE_SCHEMA) : gem ? await chiamaGemini(env, h, GIUDICE_ISTR, input, GEMINI_SCHEMA) : await chiamaOpenAI(env, GIUDICE_ISTR, input, GIUDICE_SCHEMA, "giudizi");
   if (r.ok) { const g = (r.out.giudizi || [])[0]; if (!g) return { ok: false, errore: "nessun giudizio" }; r.out = { scelta: g.scelta, diag: Number(g.diag), motivo: g.motivo }; }
   return r;
 }
