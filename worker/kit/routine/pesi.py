@@ -136,6 +136,13 @@ def calcola(din, oggi):
     n = len({v["origine"] for v in T})
     prim = sum(v["lv"] == "primaria" for v in T) / len(T) if T else 0
     L = lettura(grezzo, avanti, pg, sp, len(attive), disaccordo)
+    stato = ((din.get("scheda_v1") or {}).get("stato"))
+    if din.get("tetto_lettura") == "pende verso" and L["testo"] in ("probabile", "molto probabile"):
+        L = {"testo": "pende verso", "verso": L["verso"], "perche": "una famiglia decide con una fonte sola (tutela)"}
+    if stato == "osservazione":
+        L = {"testo": "in osservazione", "verso": None, "perche": "oggi un solo metodo di misura da' numeri: si mostra cosa sappiamo, senza bilancia"}
+    elif stato == "chiusa":
+        L = {"testo": "decisa", "verso": None, "perche": "la domanda e' decisa dai dati: si mostra come fatto"}
     return {
         "metodo": "v1.0",
         "partenza": partenza,

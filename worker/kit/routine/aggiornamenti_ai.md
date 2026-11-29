@@ -41,6 +41,7 @@ METODO DEI PESI: /tmp/routine/pesi.md (se manca: worker/kit/routine/pesi.md). Le
    - Più probabile con una delle due: diventa una PROVA di quella ipotesi, con la scheda completa del metodo (tipo, livello, data, origine, diag, forza, debolezza, ragionamento; testo, val, fonte). La scheda si compila ora, una volta sola.
      · GIUDIZIO ALLA CIECA (metodo v1.0): prima del ricalcolo, tutte le prove nuove del giro vanno ai tre giudici esterni con `python3 /tmp/rgdb.py ia-giudici <file>` (/tmp/routine/pesi.md, punto 1-ter; se manca: worker/kit/routine/pesi.md). Tu proponi, i giudici pesano: la prova entra solo con esito «entra», nell'ipotesi indicata dai giudici. Ogni prova nuova ha anche la sua "famiglia" (pesi.md, punto 1).
      · MIGRAZIONE: se il "calcolo" di una dinamica non ha "metodo": "v1.0", fai prima il punto 3-bis di pesi.md (una volta sola).
+     · RACCOLTA (metodo v1.0): segui /tmp/routine/raccolta.md (se manca: worker/kit/routine/raccolta.md). Ogni giro: rifonda al massimo 2 dinamiche senza "scheda_v1" (Jevons per prima), poi controlla il CALENDARIO delle fonti, poi le notizie con il filtro «stessa popolazione, stesso periodo».
      · Se l'origine è la stessa di una prova già presente (lo stesso dato ripreso da un'altra testata), NON aggiungere niente: non è una prova nuova.
      · Se l'ipotesi ha già 3 prove in "prove", sposta in "archivio" la più debole o la più vecchia: non cancellare niente.
      · Un fatto può toccare più dinamiche, anche di chiavi diverse: una scheda per ogni dinamica.
