@@ -86,3 +86,5 @@ ETICHETTA DI OGNI PREVISIONE (dal 27/11/2026). Alla nascita aggiungi "etichetta"
 9. CONTROLLO. Ogni prova ha un url aperto da te; nessun testo supera le misure; ogni "chiave" citata in scenari e archi esiste; A+B=100; nessuna chiave ha più di 3 dinamiche; ogni dinamica ha "peso_perche"; ogni prova ha la scheda completa e ogni dinamica ha "calcolo" di oggi (pesi.py senza errori); i pesi sono quelli dello script. Scrivi nel resoconto quante dinamiche sono a 50.
 
 10. RESOCONTO e AVVISO DI FINE: nel resoconto, per ogni chiave: meccanismi tenuti e scartati (con punteggio), pesi spostati e perché, obiezioni del revisore accolte, meccanismi nuovi, anomalie. Poi `curl -s -m 10 -X POST "$RG_API/v1/sala/evento" -H "authorization: Bearer $RG_TOKEN" -H "content-type: application/json" -d '{"routine":"dinamiche","fase":"fine","esito":"ok oppure errore","nota":"una riga"}'`
+
+TITOLONE DELLA CHIAVE (dal 29/11/2026): ogni chiave ha "titolone", una frase di massimo 50 caratteri che dice la tesi in parole semplici (es. «Il guadagno va a chi integra l'IA»); la pagina lo mostra in maiuscolo. Se manca o non dice più la tesi, riscrivilo e annotalo nel registro.
