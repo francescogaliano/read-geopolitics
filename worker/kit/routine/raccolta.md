@@ -5,7 +5,7 @@ RACCOLTA DELLE PROVE (metodo v1.0)
 Perché esiste: finora le prove arrivavano solo dalle notizie del giorno. Così una dinamica poteva restare «in bilico» anche quando i dati che la decidono esistono (Jevons, 29/11: le prove raccolte erano 5, mentre i dati aggregati sulla spesa dicevano già da che parte stava la domanda). La raccolta ora ha tre parti: RIFONDAZIONE (una volta per dinamica), CALENDARIO (ogni giro), NOTIZIE (ogni giro).
 
 ## 1. RIFONDAZIONE (una volta per ogni dinamica)
-Una dinamica va rifondata se non ha "scheda_v1". Al massimo 2 dinamiche per giro di aggiornamenti_ai, 4 per il giro del lunedì di dinamiche. Ordine: prima quelle che le pagine mostrano come «probabile» o «pende verso» (una lettura forte su prove deboli è il rischio più grande), poi le altre; tra pari, la chiave con il numero più basso. Jevons (t1) per prima.
+Una dinamica va rifondata se non ha "scheda_v1". Al massimo 3 dinamiche per giro di aggiornamenti_ai, 4 per il giro del lunedì di dinamiche, finché TUTTE le dinamiche di tutte le chiavi hanno "scheda_v1" (dal 29/11/2026 l'obiettivo è completarle entro pochi giorni: il cruscotto «Il metodo, chiave per chiave» mostra quante mancano). Ordine: prima quelle che le pagine mostrano come «probabile» o «pende verso» (una lettura forte su prove deboli è il rischio più grande), poi le altre; tra pari, la chiave con il numero più basso. Jevons (t1) per prima.
 
 Per ogni dinamica usa UN agente separato (strumento Agent) a cui passi: il testo di /tmp/routine/chiave-ammissione.md (se manca: worker/kit/routine/chiave-ammissione.md), lo script chiave-ammissione.py, la domanda e le due tesi attuali, le prove attuali con le fonti. L'agente lavora da solo con il budget della procedura e restituisce la SCHEDA che lo script accetta. Tu poi:
 1. salvi la scheda: `python3 /tmp/rgdb.py set ai_schede <chiave>-<meccanismo> --file <scheda>`;
@@ -30,3 +30,13 @@ Nel resoconto: per ogni fonte del calendario controllata, «letta: prova nuova»
 
 ## 3. NOTIZIE (ogni giro, come prima, con un filtro in più)
 Un fatto dalle notizie entra come prova solo se riguarda la stessa popolazione e lo stesso periodo della domanda della dinamica. Altrimenti va nel contesto della chiave (filone, breve), non nella bilancia. Ogni prova ha la sua "famiglia".
+
+## 4. GIUDIZIO DEGLI ARRETRATI (dal 29/11/2026, ogni giro finché ce ne sono)
+Le prove entrate prima del metodo v1.0 non sono passate dai tre giudici. A ogni giro, dopo la rifondazione: prendi fino a 18 prove senza giudizio (le dinamiche con "calcolo.giudici.prove_giudicate" più basso rispetto alle prove che hanno, prima quelle che le pagine mostrano come «probabile» o «pende verso»), mandale ai giudici a blocchi (`python3 /tmp/rgdb.py ia-giudici <file>`, pesi.md 1-ter), ricalcola con pesi.py. Nello storico dei pesi questa riga ha "causa": "giudici arretrati" (la striscia della pagina non la conta come fatto nuovo). Nel resoconto: quante prove giudicate, quante entrate, quante restano.
+
+## 5. PRIORITÀ DI RACCOLTA (dal 29/11/2026, finché il cruscotto non è in ordine)
+Quando scegli dove cercare (rifondazione, calendario, notizie), dai precedenza, in quest'ordine:
+1. le dinamiche con «prove insufficienti» o senza nessuna famiglia (oggi t8 Polanyi, gli agenti nel lavoro esperto, e t6 leggi esistenti): cerca dati misurati su compiti esperti svolti da agenti (studi controllati, dati di piattaforme, trimestrali che li quantificano);
+2. le dinamiche senza fonti primarie: cerca il documento originale (comunicato, deposito, rapporto, dataset), non l'articolo che lo riprende;
+3. le dinamiche con una sola famiglia: cerca il secondo metodo (es. un sondaggio accanto ai dati di piattaforma);
+4. Europa e Italia: per ogni chiave, se esiste un dato europeo o italiano sulla stessa domanda (Eurostat, Commissione UE, BCE, Banca d'Italia, Istat, Osservatori del Politecnico di Milano, AGID), mettilo nel calendario. I clienti di Francesco sono lì.
