@@ -95,3 +95,5 @@ LA CHIAVE È UNA DOMANDA (dal 29/11/2026, sostituisce la regola del titolone com
 - cambiare domanda o risposte si fa solo alla revisione mensile, annotandolo nel registro con causa «quesito»; "titolone" resta solo come nome breve di riserva.
 
 LETTURA A FAVORE DELLA CHIAVE (dal 29/11/2026): ogni dinamica ha "a_favore": "A", "B" oppure "nessuna" = quale delle due letture va nel verso della tesi della chiave («nessuna» se la dinamica è solo di contesto). La pagina usa questo campo per il verdetto della chiave, che riassume le dinamiche. Si scrive quando la dinamica nasce o viene rifondata; se la domanda cambia, ricontrollalo e annotalo nel registro.
+
+NOMI DELLE LETTURE IN PAROLE SEMPLICI (dal 29/11/2026): il "nome" di ogni lettura (A e B) dice cosa succede nei fatti, in parole che capisce chi non conosce il meccanismo: «La spesa continua a salire», non «Il rimbalzo continua»; «Rende, ma più avanti», non «Curva a J». Niente gergo degli economisti nei nomi e nella "domanda" (rimbalzo, curva a J, tacito, effetto mix, nodo): il gergo resta solo nella scheda del meccanismo, dove è spiegato. La pagina mostra sotto la domanda le due letture, con lettera, nome e "tesi".
