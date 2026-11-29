@@ -31,7 +31,18 @@ def impronta_etichetta(e):
 
 
 def impronta(d):
-    return hashlib.sha256(json.dumps([d.get("testo"), d.get("p"), d.get("scadenza"), d.get("ipotesi"), d.get("dinamica")], ensure_ascii=False).encode()).hexdigest()[:12]
+    base = [d.get("testo"), d.get("p"), d.get("scadenza"), d.get("ipotesi"), d.get("dinamica")]
+    if d.get("metodo") == "v1.0":  # congela anche da dove viene la stima
+        base += [d.get("p_se_A"), d.get("p_se_B"), d.get("bilancia_A"), d.get("partenza_A")]
+    return hashlib.sha256(json.dumps(base, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
+def p_v1(d, bil=None):
+    """Metodo v1.0: la probabilita' dell'evento viene dalla bilancia della dinamica.
+    p = bilancia_A x p_se_A + (1 - bilancia_A) x p_se_B, dove p_se_A e p_se_B dicono quanto l'evento e' probabile
+    se ha ragione A o se ha ragione B (dichiarati alla nascita)."""
+    b = float(d["bilancia_A"] if bil is None else bil) / 100
+    return b * float(d["p_se_A"]) + (1 - b) * float(d["p_se_B"])
 
 
 def carica(path):
@@ -62,6 +73,12 @@ def main():
             err.append(f"{d.get('id')}: mancano {', '.join(manca)}")
         if not 5 <= float(d.get("p") or 0) <= 95:
             err.append(f"{d.get('id')}: p fuori da 5-95")
+        if d.get("metodo") == "v1.0":
+            mv = [c for c in ("p_se_A", "p_se_B", "bilancia_A", "partenza_A") if d.get(c) in (None, "")]
+            if mv:
+                err.append(f"{d.get('id')}: metodo v1.0, mancano {', '.join(mv)}")
+            elif abs(float(d.get("p") or 0) - min(95, max(5, round(p_v1(d))))) > 1:
+                err.append(f"{d.get('id')}: p {d.get('p')} non viene dalla bilancia (atteso {min(95, max(5, round(p_v1(d))))} = bilancia_A x p_se_A + (1 - bilancia_A) x p_se_B)")
         if d.get("impronta") and d["impronta"] != impronta(d):
             err.append(f"{d.get('id')}: cambiata dopo la creazione (le previsioni sono congelate)")
         if not d.get("impronta"):
@@ -110,6 +127,21 @@ def main():
         fin = lambda d: float((d.get("storia") or [{"p": d["p"]}])[-1]["p"])
         bf = sum((fin(d) / 100 - (1 if d['esito'] == 'si' else 0)) ** 2 for d in chiuse) / len(chiuse)
         print(f"punteggio con l'ultima stima {bf:.3f}: {'gli aggiornamenti aiutano' if bf < b - 0.005 else 'gli aggiornamenti peggiorano' if bf > b + 0.005 else 'gli aggiornamenti non cambiano molto'}")
+    v1 = [d for d in chiuse if d.get("metodo") == "v1.0" and d.get("partenza_A") not in (None, "")]
+    if v1:
+        y = lambda d: 1 if d['esito'] == 'si' else 0
+        bm = sum((float(d['p']) / 100 - y(d)) ** 2 for d in v1) / len(v1)
+        b0 = sum((p_v1(d, d['partenza_A']) / 100 - y(d)) ** 2 for d in v1) / len(v1)
+        sm = [d for d in v1 if d.get("p_senza_metodo") not in (None, "")]
+        riga = f"METODO v1.0 su {len(v1)} chiuse: Brier {bm:.3f}; solo partenza (senza prove) {b0:.3f}"
+        if sm:
+            bs = sum((float(d['p_senza_metodo']) / 100 - y(d)) ** 2 for d in sm) / len(sm)
+            bmm = sum((float(d['p']) / 100 - y(d)) ** 2 for d in sm) / len(sm)
+            riga += f"; modello senza metodo {bs:.3f} (metodo sulle stesse {len(sm)}: {bmm:.3f})"
+        print(riga + " (piu' basso = meglio)")
+    precedenti = [d for d in chiuse if d.get("metodo") != "v1.0"]
+    if v1 and precedenti:
+        print(f"previsioni del metodo precedente chiuse: {len(precedenti)} (contate a parte)")
     mosse = [d for d in aperte if d.get("storia")]
     for d in mosse:
         u = d["storia"][-1]

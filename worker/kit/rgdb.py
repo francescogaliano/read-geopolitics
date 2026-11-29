@@ -20,7 +20,8 @@
 #   python3 rgdb.py push DIR [--solo-nuovi]                 scrive (set) ogni DIR/<coll>/<id>.json, a gruppi di 50;
 #                                                           con --solo-nuovi crea solo i documenti che mancano (op create)
 #   python3 rgdb.py rassegna [ORE] [MIN]                    rassegna dei feed: titoli delle ultime ORE (24) raggruppati per storia, solo storie con almeno MIN fonti (1)
-#   python3 rgdb.py ia-giudice FILE                         sezione IA: giudice alla cieca esterno (OpenAI) sulle prove nuove
+#   python3 rgdb.py ia-giudice FILE                         sezione IA: giudice alla cieca esterno (OpenAI), metodo precedente
+#   python3 rgdb.py ia-giudici FILE                         sezione IA, metodo v1.0: tre giudici alla cieca, due ordini, due su tre
 #   python3 rgdb.py ia-voci [ORE]                           sezione IA (privata): titoli dei feed IA delle ultime ORE (36), per gruppo di fonti
 #   python3 rgdb.py inv-contesto                            sezione Investimenti (privata): strumenti, ultimi prezzi, ipotesi aperte
 #   python3 rgdb.py inv-radar FILE                          giro del radar: {opportunita, osservati, rimossi, richieste_fatte, ipotesi}
@@ -247,6 +248,24 @@ def main():
         if len(a) != 1:
             die("uso: ia-giudice FILE   (FILE = {prove:[{id,testo,val,fonte,data,s1,s2}]}; s1/s2 = le due tesi nell'ordine tirato a sorte)")
         out(call("POST", "/v1/ia/giudice", loadjson(open(a[0], encoding="utf-8").read(), a[0])))
+    elif cmd == "ia-giudici":
+        # metodo v1.0: tre giudici alla cieca, due ordini, regola due su tre. FILE = {prove:[{id,testo,val,fonte,data,a,b}]}
+        # a/b = le tesi delle due letture (A e B): l'ordine lo inverte il Worker, non serve tirarlo a sorte.
+        if len(a) != 1:
+            die("uso: ia-giudici FILE   (FILE = {prove:[{id,testo,val,fonte,data,a,b}]}; a/b = tesi delle letture A e B)")
+        d = loadjson(open(a[0], encoding="utf-8").read(), a[0])
+        P = d.get("prove") or []
+        if not P:
+            die("nessuna prova nel file")
+        esiti, errori = [], []
+        for i in range(0, len(P), 6):
+            r = call("POST", "/v1/ia/giudice", {"metodo": "v1", "prove": P[i:i + 6]})
+            if isinstance(r, dict) and r.get("ok"):
+                esiti += r.get("esiti") or []
+            else:
+                errori.append(r)
+        out({"ok": not errori, "metodo": "v1.0", "esiti": esiti, "errori": errori,
+             "conteggio": {k: sum(1 for e in esiti if e.get("esito") == k) for k in ("entra", "fuori", "in_attesa")}})
     elif cmd == "ia-voci":
         out(call("GET", "/v1/ia/voci", q={"ore": a[0] if a else "36"}))
     elif cmd == "inv-contesto":
