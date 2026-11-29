@@ -4,7 +4,7 @@ import json, sys, datetime
 
 def controlla(s, oggi):
     E = []; A = []
-    METODI = ("transazioni", "documenti_depositati", "sondaggio", "statistica_pubblica", "piattaforma", "altro")
+    METODI = ("transazioni", "documenti_depositati", "sondaggio", "statistica_pubblica", "piattaforma", "ricerca", "altro")
     def serve(c, msg):
         if not c: E.append(msg)
     C = s.get("censimento") or []; F = s.get("famiglie") or []; V = s.get("verifica_decisa") or {}
@@ -18,7 +18,19 @@ def controlla(s, oggi):
     if V.get("esito") in ("quasi_decisa", "decisa"):
         serve(V.get("riformulazione") and str(s.get("domanda", "")).strip() != str(s.get("domanda_originale", "")).strip(), "domanda decisa o quasi: va riformulata (riformulazione, e domanda diversa dall'originale)")
         serve(str(V.get("secondo_giro", "")).strip(), "dopo la riformulazione manca il secondo giro di verifica sulla domanda nuova")
-    serve(len(set(s.get("metodi_possibili") or [])) >= 2, "la domanda deve poter essere misurata con almeno 2 metodi indipendenti (metodi_possibili)")
+    stato = s.get("stato")
+    serve(stato in ("decide", "osservazione", "chiusa"), "manca «stato»: decide | osservazione | chiusa")
+    if V.get("esito") in ("quasi_decisa", "decisa") or stato == "chiusa":
+        dc = s.get("decise") or []
+        serve(dc and all(str(x.get("testo", "")).strip() and len(x.get("fonti") or []) >= 2 for x in dc), "«decise»: ogni tesi decisa dai dati va scritta come fatto con almeno 2 fonti")
+    if stato == "chiusa":
+        return E, A  # domanda decisa e nessuna domanda piu' stretta aperta: resta come fatto, non serve altro
+    sa = s.get("cosa_sappiamo") or {}
+    serve(str(sa.get("testo", "")).strip() and len(sa.get("fonti") or []) >= 2, "«cosa_sappiamo»: la stima descrittiva di oggi (forchetta di valori) con almeno 2 fonti")
+    if stato == "osservazione":
+        serve(str(s.get("perche_osservazione", "")).strip(), "stato osservazione: scrivi perche_osservazione (quale secondo metodo manca e cosa lo sbloccherebbe)")
+        return E, A
+    serve(len(set(s.get("metodi_possibili") or [])) >= 2, "la domanda deve poter essere misurata con almeno 2 metodi indipendenti (metodi_possibili); se non e' possibile, stato = osservazione")
     serve(len(s.get("ricerche_europa_italia") or []) >= 2, "servono almeno 2 ricerche dedicate a Europa e Italia")
     if True:
         pass
@@ -64,6 +76,10 @@ def controlla(s, oggi):
             for x in ent:
                 serve(x not in usate, f"la fonte «{x}» è in due famiglie che decidono ({usate.get(x)} e {n}): conterebbe due volte")
                 usate[x] = n
+        if f.get("decide"):
+            for x in ent:
+                c = per.get(x, {})
+                serve(str(c.get("cadenza", "")).strip() and str(c.get("prossima_uscita", "")).strip(), f"«{x}»: per il calendario servono cadenza e prossima_uscita (AAAA-MM-GG, anche stimata)")
         a, b = str(f.get("se_A", "")).strip(), str(f.get("se_B", "")).strip()
         serve(a and b and a != b, f"famiglia «{n}»: se_A e se_B mancanti o uguali")
     serve(tutele <= 1, "più di una famiglia sotto tutela: la domanda va ripensata")

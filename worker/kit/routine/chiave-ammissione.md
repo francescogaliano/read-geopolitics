@@ -1,10 +1,17 @@
-# Ammissione di una dinamica: dalla domanda agli indicatori (metodo v1.0, bozza del 28/11/2026)
+# Ammissione di una dinamica: dalla domanda agli indicatori (metodo v1.0, 29/11/2026)
 
 Serve a istruire una dinamica (nuova o da riscrivere) prima che entri nello strumento. Il risultato è una SCHEDA in JSON che lo script `chiave-ammissione.py` deve accettare. Lavori da solo: nessuno ti farà domande, quindi le domande scomode te le fai tu, nell'ordine scritto qui. Italiano semplice, frasi chiare da sole.
 
 Perché esiste: senza questa procedura si scelgono le fonti che si conoscono già, una per indicatore, e non ci si accorge che la domanda è già decisa dai dati.
 
-Budget: al massimo 18 ricerche e 16 pagine aperte (le pagine che non si aprono non contano). Scrivi in "ricerche" tutte le ricerche fatte.
+Budget: al massimo 20 ricerche e 24 pagine aperte. Le pagine che non si aprono non contano. Scrivi in "ricerche" tutte le ricerche fatte. Se una candidata vista solo nei titoli resta da aprire quando il budget finisce, scrivila nei limiti: verrà aperta al giro mensile.
+
+Regole che valgono in tutta la procedura:
+- «Metodo possibile» = un metodo che OGGI dà un numero sulla grandezza (non un metodo teorico).
+- Un documento senza numeri sulla grandezza non è una fonte: non va nel censimento.
+- Chi investe in una delle parti in causa è «di_parte».
+- Una fonte letta di seconda mano: scrivi l'url dell'originale e, nel motivo, dove l'hai letta.
+- Se nessuna formulazione della domanda può essere misurata con due metodi, la dinamica non decide: stato «osservazione» (vedi passo 9).
 
 ## Passo 1 · La domanda regge?
 Parti dalla domanda e dalle due ipotesi che ti vengono date. Prima di tutto cerca i dati aggregati più recenti sulla grandezza in gioco (almeno 3 ricerche) e chiediti: **i dati disponibili oggi decidono già la domanda?**
@@ -67,5 +74,14 @@ Se una risposta mostra un difetto, correggi la scheda prima di chiudere.
 
 ## La scheda (JSON)
 {"chiave","dinamica","domanda_originale","verifica_decisa":{"esito":"aperta|quasi_decisa|decisa","dati":[{"testo","fonte":{"nome","url"}}],"perche","riformulazione": testo o null,"secondo_giro": testo se hai riformulato},"domanda","ipotesi":{"A":{"nome","tesi"},"B":{"nome","tesi"}},"grandezza","metodi_possibili":[...],"censimento":[{"fonte","url","lato":"compra|vende|mezzo|altro","metodo","cosa_misura","cadenza","interesse":"nessuno|basso|di_parte","copertura","area","letta":"originale|riportata","dipendenze","esito":"entra|conferma|fuori","motivo"}],"famiglie":[{"nome","metodo","fonti":[nomi come nel censimento],"se_A","se_B","decide":true|false,"tutela": oggetto o assente}],"tetto_lettura": "pende verso" o assente,"regola","non_distinguono":[...],"previsione_corta":{"testo","scadenza":"AAAA-MM-GG","fonte"},"contestazioni":[{"domanda","risposta"}],"limiti":[...],"ricerche":[...],"ricerche_europa_italia":[...]}
+Campi in più (metodo v1.0): "stato": "decide" | "osservazione" | "chiusa"; "decise": [{"testo": la tesi già decisa scritta come fatto, "fonti": [{"nome","url"}] almeno 2, "data"}] quando la domanda originale è decisa o quasi; "cosa_sappiamo": {"testo": stima descrittiva di oggi con una forchetta di valori (es. «la spesa dell'1% più alto è tra 9.900 e 10.200 $ al mese da luglio»), "fonti": [...] anche quelle «conferma»}; "perche_osservazione" se stato = osservazione; nel censimento, per ogni fonte che entra in una famiglia che decide, "cadenza" e "prossima_uscita" (AAAA-MM-GG, anche stimata: scrivi «stimata» nel motivo).
 
 Poi: `python3 chiave-ammissione.py <file>` e correggi finché non stampa OK. Non aggirare lo script cambiando etichette: se una regola non si può rispettare, scrivilo nei limiti e lascia l'errore.
+
+
+## Passo 9 · Lo stato e la dinamica nuova
+Scegli lo stato:
+- **decide**: almeno due famiglie che decidono, con metodi diversi (o una sotto tutela, con tetto «pende verso»). La dinamica ha la bilancia.
+- **osservazione**: oggi un solo metodo dà numeri. Niente bilancia: si mostra «cosa sappiamo» e si cerca il secondo metodo a ogni revisione mensile. I dati utili non si buttano: stanno in «cosa_sappiamo» e nelle prove.
+- **chiusa**: la domanda è decisa e non resta una domanda più stretta che valga la pena. La dinamica mostra il fatto deciso, con le fonti.
+Poi controlla con `python3 chiave-ammissione.py <scheda>` finché non stampa OK (o lascia l'errore e spiega nei limiti).
