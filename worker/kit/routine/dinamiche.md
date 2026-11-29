@@ -87,6 +87,11 @@ ETICHETTA DI OGNI PREVISIONE (dal 27/11/2026). Alla nascita aggiungi "etichetta"
 
 10. RESOCONTO e AVVISO DI FINE: nel resoconto, per ogni chiave: meccanismi tenuti e scartati (con punteggio), pesi spostati e perché, obiezioni del revisore accolte, meccanismi nuovi, anomalie. Poi `curl -s -m 10 -X POST "$RG_API/v1/sala/evento" -H "authorization: Bearer $RG_TOKEN" -H "content-type: application/json" -d '{"routine":"dinamiche","fase":"fine","esito":"ok oppure errore","nota":"una riga"}'`
 
-TITOLONE DELLA CHIAVE (dal 29/11/2026): ogni chiave ha "titolone", una frase di massimo 50 caratteri che dice la tesi in parole semplici (es. «Il guadagno va a chi integra l'IA»); la pagina lo mostra in maiuscolo. Se manca o non dice più la tesi, riscrivilo e annotalo nel registro.
+LA CHIAVE È UNA DOMANDA (dal 29/11/2026, sostituisce la regola del titolone come tesi): ogni chiave ha "quesito": {"testo", "tesi", "alternativa"}.
+- testo: una domanda di massimo 55 caratteri, in parole semplici, a cui i fatti possono rispondere (es. «Modelli aperti e migliori: il distacco si chiude?»). È il titolo che la pagina mostra.
+- tesi e alternativa: le due risposte possibili, brevi (massimo 25 caratteri), nessuna delle due «giusta» per principio (es. «Si chiude» / «Si allarga»).
+- ogni dinamica ha "a_favore": la lettura (A o B) che porta alla risposta "tesi"; «nessuna» se la dinamica non risponde alla domanda (è di contesto).
+- la pagina mostra «PER ORA: <risposta>» quando le dinamiche pendono da una parte, altrimenti «IN BILICO». Non si riscrive mai la domanda per farla tornare con le prove: se le prove vanno verso l'alternativa, si dice così.
+- cambiare domanda o risposte si fa solo alla revisione mensile, annotandolo nel registro con causa «quesito»; "titolone" resta solo come nome breve di riserva.
 
 LETTURA A FAVORE DELLA CHIAVE (dal 29/11/2026): ogni dinamica ha "a_favore": "A", "B" oppure "nessuna" = quale delle due letture va nel verso della tesi della chiave («nessuna» se la dinamica è solo di contesto). La pagina usa questo campo per il verdetto della chiave, che riassume le dinamiche. Si scrive quando la dinamica nasce o viene rifondata; se la domanda cambia, ricontrollalo e annotalo nel registro.
