@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Calcolo dei pesi A/B di una dinamica dal bilancio delle prove (metodo: pesi.md).
+"""Calcolo della bilancia A/B di una dinamica dal bilancio delle prove (metodo v1.0: pesi.md).
 
 Uso:
   python3 /tmp/routine/pesi.py tesi.json            # stampa il calcolo, non scrive nulla
@@ -43,6 +43,29 @@ def impronta(p):
     return "|".join(str(p.get(c, "")) for c in ("tipo", "diag", "livello", "data", "origine"))
 
 
+FAMIGLIE = ("transazioni", "documenti_depositati", "sondaggio", "statistica_pubblica", "piattaforma", "ricerca", "stampa", "altro")
+SOGLIA = 0.15  # contributo di famiglia sotto il quale la famiglia non spinge (circa una prova 1,5 riportata da una testata): evita che una prova debole decida il disaccordo
+
+
+def logit(pct):
+    pct = min(99.0, max(1.0, float(pct)))
+    return math.log(pct / (100 - pct))
+
+
+def pct(x):
+    return 100 / (1 + math.exp(-x))
+
+
+def per_famiglia(T, dgs=None):
+    """Metodo v1.0: ogni famiglia di fonti (stesso metodo di misura) da' UN contributo, la media delle sue prove.
+    Cosi' dieci prove dello stesso tipo non valgono dieci volte. dgs: diag alternativi (per la forchetta)."""
+    F = {}
+    for i, v in enumerate(T):
+        dg = v["dg"] if dgs is None else dgs[i]
+        F.setdefault(v["fam"], []).append(math.log(dg) * v["fisso"])
+    return {f: sum(x) / len(x) for f, x in F.items()}
+
+
 def calcola(din, oggi):
     errori, voci, schede, cieche = [], [], {}, []
     prima = ((din.get("calcolo") or {}).get("schede")) or {}
@@ -58,91 +81,125 @@ def calcola(din, oggi):
                 if dg not in DIAG: raise ValueError(f"diag {p['diag']} non ammesso (1, 1.5, 2, 3, 5)")
                 if p["tipo"] not in TIPO: raise ValueError(f"tipo {p['tipo']!r} non ammesso ({', '.join(TIPO)})")
                 if p["livello"] not in LIVELLO: raise ValueError(f"livello {p['livello']!r} non ammesso ({', '.join(LIVELLO)})")
+                fam = p.get("famiglia")
+                if fam not in (None, "") and fam not in FAMIGLIE: raise ValueError(f"famiglia {fam!r} non ammessa ({', '.join(FAMIGLIE)})")
                 c = verso * math.log(DIAG[dg]) * TIPO[p["tipo"]] * LIVELLO[p["livello"]] * eta(p["data"], oggi)
             except ValueError as e:
                 errori.append(f"{nome}: {e}"); continue
             k, imp = chiave(p), impronta(p)
             schede[k] = imp
-            if prima and k not in prima:  # prova nuova: serve il giudice alla cieca (pesi.md, 1-ter)
-                cc = p.get("cieco") or {}
-                if not cc or "diag_primo" not in p:
-                    errori.append(f"{nome}: prova nuova senza \"cieco\" o \"diag_primo\" (giudice alla cieca, pesi.md 1-ter)"); continue
-                if cc.get("verso") != ip.get("id"):
-                    errori.append(f"{nome}: il giudice alla cieca dice {cc.get('verso')!r}: la prova non entra, va in \"neutro\""); continue
-                if dg > float(cc.get("diag", 0)) or dg > float(p["diag_primo"]):
-                    errori.append(f"{nome}: diag {dg} piu' alto del piu' basso tra i due giudici ({p['diag_primo']}, {cc.get('diag')})"); continue
-            if p.get("cieco") and "diag_primo" in p:
+            g = p.get("giudizio") or {}
+            if prima and k not in prima:  # prova nuova: serve il giudizio esterno alla cieca
+                if g.get("metodo") == "v1.0":  # tre giudici, due ordini, due su tre (pesi.md, 1-ter)
+                    if g.get("esito") != "entra" or g.get("verso") != ip.get("id"):
+                        errori.append(f"{nome}: i giudici dicono {g.get('esito')!r} verso {g.get('verso')!r}: la prova non entra qui"); continue
+                    if dg > float(g.get("diag", 0)):
+                        errori.append(f"{nome}: diag {dg} piu' alto di quello dei giudici ({g.get('diag')})"); continue
+                else:  # metodo precedente: un giudice cieco + il giudizio di chi raccoglie
+                    cc = p.get("cieco") or {}
+                    if not cc or "diag_primo" not in p:
+                        errori.append(f"{nome}: prova nuova senza \"giudizio\" dei tre giudici (python3 /tmp/rgdb.py ia-giudici, pesi.md 1-ter)"); continue
+                    if cc.get("verso") != ip.get("id"):
+                        errori.append(f"{nome}: il giudice alla cieca dice {cc.get('verso')!r}: la prova non entra, va in \"neutro\""); continue
+                    if dg > float(cc.get("diag", 0)) or dg > float(p["diag_primo"]):
+                        errori.append(f"{nome}: diag {dg} piu' alto del piu' basso tra i due giudici ({p['diag_primo']}, {cc.get('diag')})"); continue
+            if g.get("metodo") == "v1.0":
+                cieche.append(g.get("concordi", 2) == 3)
+            elif p.get("cieco") and "diag_primo" in p:
                 cieche.append(float(p["cieco"].get("diag", 0)) == float(p["diag_primo"]))
             if k in prima and prima[k] != imp and not any(r.get("data") == oggi.isoformat() for r in p.get("revisioni") or []):
                 errori.append(f"{nome}: scheda cambiata ({prima[k]} -> {imp}) senza una voce in \"revisioni\" di oggi {{data, prima, motivo}}")
-            voci.append({"prova": nome, "k": k, "ip": ip.get("id"), "origine": str(p["origine"]).strip().lower(), "c": c,
+            org = str(p["origine"]).strip().lower()
+            voci.append({"prova": nome, "k": k, "ip": ip.get("id"), "origine": org, "c": c, "data": str(p["data"]),
+                         "fam": fam if fam else "origine:" + org, "senza_fam": not fam,
                          "dg": dg, "fisso": verso * TIPO[p["tipo"]] * LIVELLO[p["livello"]] * eta(p["data"], oggi), "lv": p["livello"]})
     if errori:
         return None, errori
-    # indipendenza: prove con la stessa fonte d'origine, sulla stessa ipotesi, contano una volta (la piu' forte).
-    # Due prove della stessa origine su ipotesi opposte contano entrambe: dicono cose diverse.
+    # una fonte d'origine conta una volta sola nella dinamica: la sua lettura piu' recente (a parita', la piu' forte).
     tenute = {}
     for v in voci:
-        k = (v["ip"], v["origine"])
-        if k not in tenute or abs(v["c"]) > abs(tenute[k]["c"]):
-            tenute[k] = v
+        t = tenute.get(v["origine"])
+        if t is None or (v["data"], abs(v["c"])) > (t["data"], abs(t["c"])):
+            tenute[v["origine"]] = v
     T = list(tenute.values())
-    scartate = [v["prova"] for v in voci if tenute.get((v["ip"], v["origine"])) is not v]
-    s = sum(v["c"] for v in T)
-    grezzo = 100 / (1 + math.exp(-s))
+    scartate = [v["prova"] for v in voci if tenute.get(v["origine"]) is not v]
+    partenza = float(din.get("partenza", 50))
+    F = per_famiglia(T)
+    s = logit(partenza) + sum(F.values())
+    grezzo = pct(s)
     pa = int(min(95, max(5, 5 * round(grezzo / 5))))
-    (lo, hi), avanti = forchetta(T, din.get("meccanismo", ""))
-    pg = pregiudizio(T, s)
+    (lo, hi), avanti = forchetta(T, din.get("meccanismo", ""), partenza)
+    pg = pregiudizio(F, s, partenza)
+    sp = senza_principale(F, partenza)
+    attive = {f: c for f, c in F.items() if abs(c) >= SOGLIA}
+    disaccordo = any(c > 0 for c in attive.values()) and any(c < 0 for c in attive.values())
     n = len({v["origine"] for v in T})
     prim = sum(v["lv"] == "primaria" for v in T) / len(T) if T else 0
+    L = lettura(grezzo, avanti, pg, sp, len(attive), disaccordo)
     return {
+        "metodo": "v1.0",
+        "partenza": partenza,
         "peso_A": pa,
         "punteggio": round(s, 2),
         "forchetta": [lo, hi],
-        "lettura": {**lettura(grezzo, avanti, pg), "avanti_A": avanti, "pregiudizio_A": pg},
-        "solidita": {"livello": solidita(n, prim, hi - lo), "origini": n, "primarie": round(100 * prim)},
-        "giudici": {"prove_doppie": len(cieche), "accordo": sum(cieche)},
-        "contributi": [{"prova": v["prova"], "k": v["k"], "c": round(v["c"], 2)} for v in sorted(T, key=lambda v: -abs(v["c"]))],
+        "lettura": {**L, "avanti_A": avanti, "pregiudizio_A": pg, "senza_principale_A": sp, "famiglie": len(attive), "disaccordo": disaccordo},
+        "solidita": {"livello": solidita(n, prim, hi - lo, len(attive)), "origini": n, "primarie": round(100 * prim), "famiglie": len(attive)},
+        "famiglie": [{"famiglia": f, "c": round(c, 2), "prove": sum(v["fam"] == f for v in T)} for f, c in sorted(F.items(), key=lambda x: -abs(x[1]))],
+        "senza_famiglia": sum(v["senza_fam"] for v in T),
+        "giudici": {"prove_giudicate": len(cieche), "accordo_pieno": sum(cieche)},
+        "contributi": [{"prova": v["prova"], "k": v["k"], "c": round(v["c"], 2), "famiglia": v["fam"]} for v in sorted(T, key=lambda v: -abs(v["c"]))],
         "non_contate": scartate,
         "schede": schede,
         "data": oggi.isoformat(),
     }, []
 
 
-def forchetta(T, seme):
+def forchetta(T, seme, partenza=50):
     """Quanto cambia la stima se ogni diag fosse un gradino piu' su o piu' giu' (probabilita' 1/4 ciascuno).
-    I diag sono giudizi: la forchetta dice quanto la percentuale dipende da quei giudizi. 10o-90o percentile, A in %."""
+    I diag sono giudizi: la forchetta dice quanto la percentuale dipende da quei giudizi. 10o-90o percentile, A in %.
+    Il seme e' fisso: a dati uguali, risultato uguale."""
     if not T:
-        return [50, 50], 50
+        return [int(partenza), int(partenza)], 50
     rnd = random.Random(hashlib.sha256((seme + "|" + "|".join(sorted(v["k"] for v in T))).encode()).hexdigest())
-    out = []
+    out, base = [], logit(partenza)
     for _ in range(GIRI):
-        tot = 0.0
+        dgs = []
         for v in T:
             i = SCALA.index(v["dg"]); r = rnd.random()
             i = max(0, i - 1) if r < .25 else min(len(SCALA) - 1, i + 1) if r > .75 else i
-            tot += math.log(SCALA[i]) * v["fisso"]
-        out.append(100 / (1 + math.exp(-tot)))
+            dgs.append(SCALA[i])
+        out.append(pct(base + sum(per_famiglia(T, dgs).values())))
     out.sort()
     avanti = round(100 * sum(x > 50 for x in out) / GIRI)  # su 100 ricalcoli, quante volte A resta sopra il 50%
     return [int(round(out[int(.1 * GIRI)])), int(round(out[int(.9 * GIRI)]))], avanti
 
 
-def pregiudizio(T, s):
+def pregiudizio(F, s, partenza=50):
     """Se chi giudica avesse favorito sistematicamente chi e' in testa: le sue spinte valgono 1,5 volte meno, quelle dell'altra 1,5 volte di piu'.
-    Gli errori casuali si compensano, uno sistematico no: questo test lo misura. Ritorna la percentuale di A in quel caso."""
-    if not T: return 50
-    testa = 1 if s >= 0 else -1
-    tot = sum(v["c"] / PREGIUDIZIO if (v["c"] > 0) == (testa > 0) else v["c"] * PREGIUDIZIO for v in T)
-    return int(round(100 / (1 + math.exp(-tot))))
+    Si applica ai contributi delle famiglie. Ritorna la percentuale di A in quel caso."""
+    if not F: return int(partenza)
+    testa = 1 if s >= logit(partenza) else -1
+    tot = logit(partenza) + sum(c / PREGIUDIZIO if (c > 0) == (testa > 0) else c * PREGIUDIZIO for c in F.values())
+    return int(round(pct(tot)))
 
 
-def lettura(centro, avanti, pg=None):
-    """La stima a parole. 'avanti' = su 100 ricalcoli con giudizi diversi, quante volte A resta sopra il 50%.
-    Probabile: chi guida resta avanti in almeno 90 ricalcoli su 100 e la stima centrale e' almeno 60.
-    Pende verso: resta avanti in almeno 80 su 100. Altrimenti in bilico: dipende da come si giudicano le prove."""
+def senza_principale(F, partenza=50):
+    """La stima togliendo la famiglia che pesa di piu': dice se la lettura poggia su un solo pilastro."""
+    if not F: return int(partenza)
+    top = max(F, key=lambda f: abs(F[f]))
+    return int(round(pct(logit(partenza) + sum(c for f, c in F.items() if f != top))))
+
+
+def lettura(centro, avanti, pg=None, sp=None, nfam=2, disaccordo=False):
+    """La bilancia a parole. 'avanti' = su 100 ricalcoli con giudizi diversi, quante volte A resta sopra il 50%.
+    Tetti del metodo v1.0: nessuna famiglia -> prove insufficienti; famiglie che si contraddicono -> in bilico;
+    una sola famiglia -> al massimo pende verso. Probabile: avanti in 90 ricalcoli su 100, centro almeno 60,
+    regge al giudice di parte e anche togliendo la famiglia principale."""
+    if nfam == 0: return {"testo": "prove insufficienti", "verso": None}
+    if disaccordo: return {"testo": "in bilico", "verso": None, "perche": "le famiglie di fonti non sono d'accordo"}
     v, av, c = ("A", avanti, centro) if avanti >= 50 else ("B", 100 - avanti, 100 - centro)
-    regge = pg is None or (pg > 50 if v == "A" else pg < 50)  # resta avanti anche col giudice di parte?
+    lato = lambda x: x is None or (x > 50 if v == "A" else x < 50)
+    regge = lato(pg) and lato(sp) and nfam >= 2
     if not regge: return {"testo": "pende verso", "verso": v} if av >= 80 else {"testo": "in bilico", "verso": None}
     if av >= 99 and c >= 80: return {"testo": "molto probabile", "verso": v}
     if av >= 90 and c >= 60: return {"testo": "probabile", "verso": v}
@@ -150,10 +207,10 @@ def lettura(centro, avanti, pg=None):
     return {"testo": "in bilico", "verso": None}
 
 
-def solidita(n, prim, largh):
-    """Quanto e' solida la base, separata da quanto e' probabile: origini indipendenti, quota di fonti primarie, larghezza della forchetta."""
-    if n >= 8 and prim >= .5 and largh <= 20: return "alta"
-    if n >= 5 and largh <= 30: return "media"
+def solidita(n, prim, largh, nfam=1):
+    """Quanto e' solida la base, separata dalla bilancia: famiglie di fonti, origini indipendenti, quota di primarie, larghezza della forchetta."""
+    if nfam >= 3 and n >= 8 and prim >= .5 and largh <= 20: return "alta"
+    if nfam >= 2 and n >= 5 and largh <= 30: return "media"
     return "bassa"
 
 
@@ -189,9 +246,11 @@ def main():
             continue
         vecchio = (d.get("ipotesi") or [{}])[0].get("peso")
         L = r["lettura"]
-        print(f"  peso A {vecchio} -> {r['peso_A']}  (punteggio {r['punteggio']:+})  forchetta {r['forchetta'][0]}-{r['forchetta'][1]}  {L['testo']}{' '+L['verso'] if L['verso'] else ''} (A avanti {L['avanti_A']}/100; col giudice di parte A {L['pregiudizio_A']}%)  solidita {r['solidita']['livello']} ({r['solidita']['origini']} origini, {r['solidita']['primarie']}% primarie)")
+        print(f"  peso A {vecchio} -> {r['peso_A']}  (punteggio {r['punteggio']:+})  forchetta {r['forchetta'][0]}-{r['forchetta'][1]}  {L['testo']}{' '+L['verso'] if L['verso'] else ''} (A avanti {L['avanti_A']}/100; col giudice di parte A {L['pregiudizio_A']}%; senza la famiglia principale A {L['senza_principale_A']}%; famiglie {L['famiglie']})  solidita {r['solidita']['livello']} ({r['solidita']['origini']} origini, {r['solidita']['primarie']}% primarie)")
         for c in r["contributi"]: print(f"    {c['c']:+.2f}  {c['prova']}")
-        for n in r["non_contate"]: print(f"    non contata (stessa origine): {n}")
+        for f in r["famiglie"]: print(f"    famiglia {f['famiglia']}: {f['c']:+.2f} ({f['prove']} prove)")
+        for n in r["non_contate"]: print(f"    non contata (stessa origine, vale la lettura piu' recente): {n}")
+        if r["senza_famiglia"]: print(f"  ATTENZIONE: {r['senza_famiglia']} prove senza \"famiglia\" (contano come famiglia a se'): aggiungila (pesi.md, 1)")
         if r["peso_A"] == 50: print("  PAREGGIO: peso_perche deve cominciare con «Pareggio:»")
         if scrivi:
             if vecchio != r["peso_A"]:

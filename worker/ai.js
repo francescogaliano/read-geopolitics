@@ -201,6 +201,43 @@ async function giudiceEsperimento(env, h) {
     try { await env.DB.prepare("UPDATE ai_giudice_esp SET stato=?1, esito=?2, tentativi=coalesce(tentativi,0)+1, at=?3 WHERE id=?4").bind(stato, JSON.stringify(res), new Date().toISOString(), r.id).run(); } catch (e) {}
   }));
 }
+/* METODO v1.0 — giudizio a tre (GPT, Gemini, Claude Opus), una prova per chiamata, due ordini invertiti.
+   Un giudice conta solo se dà lo stesso verso nei due ordini (diag = il più basso dei due). La prova entra se almeno due giudici
+   stabili concordano sul verso e nessun giudice stabile dice il verso opposto; diag = il più basso tra i concordi.
+   Ingresso: prove [{id, testo, val, fonte, data, a, b}] con a/b = le tesi delle due letture. Massimo 6 prove per richiesta
+   (36 chiamate): oltre si supera il tetto di chiamate esterne del Worker. Un giudice che non risponde è «assente»;
+   con meno di due giudici stabili la prova resta «in_attesa» e si rifà al giro dopo. */
+const GIUDICI_V1 = ["openai", "gemini", "claude-opus"];
+function versoDa(ordine, scelta) { return scelta === "nessuna" ? "nessuna" : (ordine === "AB") === (scelta === "1") ? "A" : "B"; }
+async function giudiceTre(env, h, prove) {
+  const P = (prove || []).slice(0, 6);
+  if (!P.length) return { ok: false, errore: "nessuna prova" };
+  const lavori = [];
+  for (const x of P) for (const f of GIUDICI_V1) for (const o of ["AB", "BA"]) {
+    const base = { fatto: String(x.testo || "").slice(0, 600), valore: x.val ? String(x.val).slice(0, 60) : undefined, fonte: x.fonte ? String(x.fonte).slice(0, 120) : undefined, data: x.data ? String(x.data).slice(0, 20) : undefined };
+    const q = { ...base, spiegazione_1: String((o === "AB" ? x.a : x.b) || "").slice(0, 400), spiegazione_2: String((o === "AB" ? x.b : x.a) || "").slice(0, 400) };
+    lavori.push(giudiceUno(env, h, f, "v1", q).catch((e) => ({ ok: false, errore: String((e && e.message) || e).slice(0, 200) })).then((r) => ({ id: String(x.id), f, o, r })));
+  }
+  const R = await Promise.all(lavori);
+  const esiti = P.map((x) => {
+    const id = String(x.id), giudici = [];
+    for (const f of GIUDICI_V1) {
+      const ab = R.find((z) => z.id === id && z.f === f && z.o === "AB"), ba = R.find((z) => z.id === id && z.f === f && z.o === "BA");
+      if (!ab || !ba || !ab.r.ok || !ba.r.ok) { giudici.push({ giudice: f, stato: "assente", errore: ((ab && !ab.r.ok && ab.r.errore) || (ba && !ba.r.ok && ba.r.errore) || "").slice(0, 160) }); continue; }
+      const v1 = versoDa("AB", ab.r.out.scelta), v2 = versoDa("BA", ba.r.out.scelta);
+      const stabile = v1 === v2, diag = Math.min(Number(ab.r.out.diag) || 1, Number(ba.r.out.diag) || 1);
+      giudici.push({ giudice: f, modello: ab.r.modello, stato: stabile ? "stabile" : "instabile", verso: stabile ? v1 : null, diag: stabile && v1 !== "nessuna" ? diag : 1, motivo: String(ab.r.out.motivo || "").slice(0, 300), ordini: { AB: v1, BA: v2 } });
+    }
+    const st = giudici.filter((g) => g.stato === "stabile");
+    if (st.length < 2) return { id, esito: "in_attesa", verso: null, diag: null, giudici, perche: "meno di due giudici hanno risposto in modo stabile" };
+    for (const V of ["A", "B"]) {
+      const con = st.filter((g) => g.verso === V), contro = st.filter((g) => g.verso === (V === "A" ? "B" : "A"));
+      if (con.length >= 2 && !contro.length) return { id, esito: "entra", verso: V, diag: Math.min(...con.map((g) => g.diag)), concordi: con.length, giudici };
+    }
+    return { id, esito: "fuori", verso: "nessuna", diag: 1, giudici, perche: st.some((g) => g.verso === "A") && st.some((g) => g.verso === "B") ? "giudici in disaccordo sul verso" : "non distingue le due letture" };
+  });
+  return { ok: true, metodo: "v1.0", regola: "due su tre, due ordini", esiti };
+}
 /* prova a richiesta: si scrive in kv «ai:giudice:prova» {"prove":[…]}; il cron la esegue una volta e scrive l'esito in «ai:giudice:esito» */
 async function giudiceProva(env, h) {
   const q = await h.kvGet(env, "ai:giudice:prova");
@@ -310,6 +347,7 @@ export async function aiRoute(request, env, p, method, url, h) {
   if (!h.authorized(request, env)) return h.fail(401, "unauthorized");
   if (p === "/v1/ia/giudice" && method === "POST") {
     const b = await request.json().catch(() => ({}));
+    if (b.fornitore === "tre" || b.metodo === "v1") return h.json(await giudiceTre(env, h, b.prove));
     if (b.fornitore === "entrambi") { const [o, g] = await Promise.all([giudicePer(env, h, "openai", b.prove), giudicePer(env, h, "gemini", b.prove)]); return h.json({ ok: !!(o.ok && g.ok), openai: o, gemini: g }); }
     return h.json(await giudicePer(env, h, b.fornitore === "gemini" ? "gemini" : "openai", b.prove));
   }
