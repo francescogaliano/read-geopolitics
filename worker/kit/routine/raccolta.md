@@ -48,3 +48,5 @@ Le notizie dicono cosa è successo ieri; i rapporti dicono dove va l'IA nei merc
 - Ogni rapporto annuale o periodico che tocca una chiave va nel calendario della chiave con il mese di uscita atteso (es. McKinsey State of AI, Stanford AI Index, Menlo State of Enterprise AI, Anthropic Economic Index, Microsoft Work Trend Index, Osservatorio IA del Politecnico).
 - Non limitarti a questa lista: se un rapporto citato da altri è rilevante, cercalo alla fonte e aggiungilo al calendario, e scrivi nel resoconto «fonte nuova: …» così Francesco la vede.
 - I rapporti delle società di consulenza e dei fondi hanno un interesse (vendere servizi o difendere investimenti): riportalo nel limite della prova. I rapporti a pagamento si usano solo per la parte pubblica.
+## 7. REGISTRO DEI NUMERI (dal 30/11/2026)
+Ogni numero nuovo va nel registro (`registro.md`) con periodo, popolazione, tipo e copertura, PRIMA di entrare in una lettura. Per ogni misura cerca la fonte con la copertura più alta, non solo le fonti che hai già: il numero delle fonti conta meno della loro rappresentatività.
