@@ -95,3 +95,5 @@ LA CHIAVE È UNA DOMANDA (dal 29/11/2026, sostituisce la regola del titolone com
 - cambiare domanda o risposte si fa solo alla revisione mensile, annotandolo nel registro con causa «quesito»; "titolone" resta solo come nome breve di riserva.
 
 LETTURA A FAVORE DELLA CHIAVE (dal 29/11/2026): ogni dinamica ha "a_favore": "A", "B" oppure "nessuna" = quale delle due letture va nel verso della tesi della chiave («nessuna» se la dinamica è solo di contesto). La pagina usa questo campo per il verdetto della chiave, che riassume le dinamiche. Si scrive quando la dinamica nasce o viene rifondata; se la domanda cambia, ricontrollalo e annotalo nel registro.
+
+LETTURE (dal 30/11/2026): il prodotto sono le letture delle chiavi (insight), scritte secondo `letture.md`, con l'analista critico prima di salvare e i numeri dal registro (`registro.md`). Bilance e pesi restano dietro, come controllo.
