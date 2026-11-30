@@ -263,7 +263,7 @@ def main():
             if vecchio != r["peso_A"]:
                 st = d.setdefault("storico_pesi", [])
                 st.append({"quando": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "da": vecchio, "a": r["peso_A"], **spinta(d.get("calcolo"), r)})
-                d["storico_pesi"] = st[-30:]
+                # dal 30/11/2026 lo storico non si tronca: è la memoria della dinamica (prima teneva solo le ultime 30 righe)
             d["ipotesi"][0]["peso"] = r["peso_A"]
             if len(d["ipotesi"]) > 1: d["ipotesi"][1]["peso"] = 100 - r["peso_A"]
             d["calcolo"] = r

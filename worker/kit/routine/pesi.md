@@ -49,3 +49,8 @@ Idea: tu valuti ogni singola prova con una griglia fissa; il peso finale lo calc
    - STORICO: con --scrivi, quando il peso cambia lo script aggiunge una riga a "storico_pesi" ({quando, da, a, prova, ipotesi, stato: nuova|uscita|invecchiata|rivista}). Non modificarlo a mano. La pagina mostra l'ultimo spostamento.
    - "peso_perche" (una riga, max 20 parole, in parole semplici, senza numeri della griglia) racconta i contributi più grandi: es. «Due bilanci sostengono A; l'obiezione sui prezzi frena».
    - Pareggio (50): "peso_perche" comincia con «Pareggio:» e dice il dato che lo romperebbe.
+
+STORICO PULITO (dal 30/11/2026)
+- Lo storico dei pesi non si cancella e non si tronca mai: è la memoria di ogni dinamica. Anche dopo una rifondazione le righe vecchie restano; la pagina conta come «fatti» solo quelle dopo l'ultima riga con causa «rifondazione».
+- Una prova entra nel calcolo (e quindi nello storico) solo quando il giudizio dei tre giudici è completo e stabile. Se il giudizio è instabile, la prova resta "in_attesa" fuori dal calcolo: non si fa entrare per poi toglierla (il 29/11 Ramp è entrata alle 18:26 ed è uscita alle 18:30: due righe di rumore).
+- Una dinamica con una sola origine di prove si mostra come «primo indizio»: non scrivere in "peso_perche" che la dinamica «pende» o è «probabile»; scrivi cosa dice l'unica fonte e quale seconda fonte manca.
