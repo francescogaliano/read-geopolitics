@@ -1132,7 +1132,7 @@ function chiaveLetture(t){const L=dnLista(t),R=t.risposta||{};let h="";
 function chiaveScheda(t){DNQ=quesito(t);const LX=dnLista(t).some(d=>d.insight);const CC=contaChiave(t),V={su:["▲","si rafforza","#4CC9A6"],giu:["▼","si indebolisce","#F0A04B"],stabile:["●","stabile","#8E9DAA"],incerta:["?","incerta","#8E9DAA"]}[CC.v],c=tcol(t.id);
  const W=settimane(t.storia),P=[...(t.prove||[])].sort((a,b)=>dk(b.data).localeCompare(dk(a.data))),S=t.storia||[],last=S.at(-1);
  const E=D.edizione||{},MS=(E.letture||[]).map((l,i)=>[l,i]).filter(([l])=>l.tesi&&l.tesi.id===t.id),FL=(D.filoni||[]).filter(f=>f.tesi===t.id),L=(D.adozione||[]).filter(a=>livT(a).includes(t.id)),TL=[...new Set(L.map(a=>LIV2TEMA[a.id]).filter(x=>TEMI[x]))];
- let h=scHero({col:c,icon:"key",kick:"Chiave",sub:LX?`${dnLista(t).filter(d=>d.insight).length} letture`:chiaveSub(t),right:"",ans:`<span class="kcap">${esc(quesito(t).testo)}</span>`,pc:LX?"":rich(t.uno||""),extra:LX?"":contoRiga(t)});
+ let h=scHero({col:c,icon:"key",kick:"Chiave",sub:LX?(n=>`${n} ${n===1?"lettura":"letture"}`)(dnLista(t).filter(d=>d.insight).length):chiaveSub(t),right:"",ans:`<span class="kcap">${esc(quesito(t).testo)}</span>`,pc:LX?"":rich(t.uno||""),extra:LX?"":contoRiga(t)});
  if(LX)h+=chiaveLetture(t);else h+=trFatto(t.id);
  const PV=prevDi(t.id).slice().sort((a,b)=>String(a.scadenza).localeCompare(String(b.scadenza))),ET={si:["distingue A da B","var(--up)"],in_parte:["distingue in parte","var(--up)"],no:["non distingue A da B","var(--dn)"]};
  if(dnLista(t).length&&!LX)h+=`<span class="k trk">2 · Perché succede</span>`+dnBlocco(t);
