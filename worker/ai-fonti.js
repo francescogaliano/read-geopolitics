@@ -1,12 +1,14 @@
 /* Intelligenza artificiale (sezione privata del pannello, dal 21/11/2026): elenco dei feed IA.
    Stesso lettore della rassegna (solo titoli, link e ora; nessun testo degli articoli), tabella separata ai_voci.
    Campi: id, nome, gruppo, lingua, urls (provati in ordine; Google News → Bing News se Google rifiuta).
-   Gruppi: laboratori · fornitori · ricerca · regole · testate · italia · capitali · settori · societa.
+   Gruppi: laboratori · fornitori · ricerca · rapporti · aziende · regole · testate · italia · capitali · settori · societa.
    Nessun nome di cliente qui: il repository è pubblico. */
 const g = (q, l = "en") => "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:3d") + (l === "it" ? "&hl=it&gl=IT&ceid=IT:it" : "&hl=en-US&gl=US&ceid=US:en");
 const F = (id, nome, gruppo, lingua, ...urls) => ({ id, nome, gruppo, lingua, urls });
+/* rapporti (dal 30/11/2026): escono di rado, quindi finestra di 14 giorni invece di 3 */
+const r = (q, l = "en") => "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:14d") + (l === "it" ? "&hl=it&gl=IT&ceid=IT:it" : "&hl=en-US&gl=US&ceid=US:en");
 
-export const AI_GRUPPI = { laboratori: "Laboratori", fornitori: "Fornitori e chip", ricerca: "Ricerca e misure", regole: "Regole e governi", testate: "Testate tech", italia: "Italia", capitali: "Capitali", settori: "Settori", societa: "Lavoro e società" };
+export const AI_GRUPPI = { laboratori: "Laboratori", fornitori: "Fornitori e chip", ricerca: "Ricerca e misure", rapporti: "Rapporti e analisti", aziende: "IA nelle aziende", regole: "Regole e governi", testate: "Testate tech", italia: "Italia", capitali: "Capitali", settori: "Settori", societa: "Lavoro e società" };
 
 export const AI_FONTI = [
   // laboratori
@@ -29,6 +31,34 @@ export const AI_FONTI = [
   F("epoch", "Epoch AI", "ricerca", "en", g("site:epoch.ai")),
   F("importai", "Import AI", "ricerca", "en", "https://importai.substack.com/feed", "https://jack-clark.net/feed/"),
   F("benchmark", "Benchmark indipendenti", "ricerca", "en", g("\"Artificial Analysis\" OR LMArena OR \"SWE-bench\" model")),
+  // rapporti e analisti (30/11/2026): dove va l'IA nei mercati e nelle aziende. Solo titoli e link; i rapporti a pagamento si usano solo per la parte pubblica.
+  F("anthropic-econ", "Anthropic · Economic Index e ricerca", "rapporti", "en", r("site:anthropic.com \"Economic Index\" OR \"economic research\" OR \"Economic Futures\"")),
+  F("openai-econ", "OpenAI · ricerca economica", "rapporti", "en", r("OpenAI report enterprise OR economic OR \"state of\" AI adoption")),
+  F("microsoft-wti", "Microsoft · Work Trend Index e AI Economy", "rapporti", "en", r("Microsoft \"Work Trend Index\" OR \"AI Economy Institute\" OR \"AI diffusion\"")),
+  F("mckinsey", "McKinsey · State of AI e QuantumBlack", "rapporti", "en", r("site:mckinsey.com AI OR \"generative AI\"")),
+  F("bcg", "BCG · IA", "rapporti", "en", r("site:bcg.com AI report OR survey")),
+  F("bain", "Bain · IA", "rapporti", "en", r("site:bain.com AI report OR survey")),
+  F("deloitte", "Deloitte · State of AI in the Enterprise", "rapporti", "en", r("Deloitte AI survey OR \"State of AI in the Enterprise\" OR \"State of Generative AI\"")),
+  F("pwc", "PwC · IA (CEO Survey, AI Jobs Barometer)", "rapporti", "en", r("PwC AI \"Jobs Barometer\" OR \"CEO Survey\" OR AI predictions")),
+  F("ey", "EY · IA (AI Pulse, CEO Outlook)", "rapporti", "en", r("EY AI survey OR \"AI Pulse\" OR \"CEO Outlook\"")),
+  F("kpmg", "KPMG · IA (AI Quarterly Pulse)", "rapporti", "en", r("KPMG AI \"Pulse\" OR survey")),
+  F("accenture", "Accenture · rapporti IA", "rapporti", "en", r("site:newsroom.accenture.com AI report OR research")),
+  F("capgemini", "Capgemini Research Institute · IA", "rapporti", "en", r("\"Capgemini Research Institute\" AI")),
+  F("gartner", "Gartner · comunicati e previsioni", "rapporti", "en", r("site:gartner.com/en/newsroom AI")),
+  F("idc", "IDC · spesa IA", "rapporti", "en", r("IDC AI spending OR forecast")),
+  F("forrester", "Forrester · IA", "rapporti", "en", r("Forrester AI predictions OR report")),
+  F("vc-report", "Fondi · rapporti sul mercato (Menlo, a16z, Sequoia, Bessemer, ICONIQ)", "rapporti", "en", r("\"Menlo Ventures\" OR a16z OR Sequoia OR Bessemer OR ICONIQ \"AI\" report enterprise")),
+  F("ai-index", "Indici (Stanford AI Index, MIT, Ramp AI Index)", "rapporti", "en", r("\"AI Index\" Stanford OR \"Ramp AI Index\" OR MIT NANDA OR \"State of AI Report\"")),
+  F("stat-adozione", "Statistiche ufficiali sull'adozione (Census, Eurostat, OCSE)", "rapporti", "en", r("Census \"Business Trends\" AI OR Eurostat enterprises \"artificial intelligence\" OR OECD AI adoption firms")),
+  F("bce-bdi", "Banche centrali e IA (BCE, Fed, Banca d'Italia)", "rapporti", "en", r("ECB OR \"Federal Reserve\" OR \"Bank of Italy\" artificial intelligence productivity")),
+  F("polimi", "Osservatori del Politecnico di Milano · IA", "rapporti", "it", r("Osservatorio Artificial Intelligence Politecnico di Milano", "it")),
+  F("rapporti-it", "Rapporti italiani (Anitec-Assinform, TEHA, Istat, Banca d'Italia)", "rapporti", "it", r("Anitec-Assinform OR TEHA OR Ambrosetti OR Istat OR \"Banca d'Italia\" intelligenza artificiale imprese", "it")),
+  // IA nelle aziende: casi d'uso, risultati, tagli e assunzioni dichiarati
+  F("aziende-ia", "Aziende · risultati e casi con l'IA", "aziende", "en", g("company AI deployment results OR savings OR \"AI agents\" enterprise")),
+  F("trimestrali-ia", "Trimestrali · cosa dicono i CEO sull'IA", "aziende", "en", g("earnings call AI CEO revenue OR productivity OR headcount")),
+  F("aziende-ia-it", "Aziende italiane e IA", "aziende", "it", g("aziende italiane intelligenza artificiale investimenti OR risultati", "it")),
+  F("corriere-ia", "Corriere della Sera · IA", "aziende", "it", g("site:corriere.it intelligenza artificiale", "it")),
+  F("repubblica-ia", "la Repubblica · IA", "aziende", "it", g("site:repubblica.it intelligenza artificiale", "it")),
   // regole e governi
   F("ue-ai", "Commissione UE · IA", "regole", "en", g("site:digital-strategy.ec.europa.eu artificial intelligence")),
   F("aiact", "AI Act", "regole", "en", g("\"AI Act\" Commission OR \"AI Office\"")),

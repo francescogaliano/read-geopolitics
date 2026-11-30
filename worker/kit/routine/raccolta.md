@@ -40,3 +40,11 @@ Quando scegli dove cercare (rifondazione, calendario, notizie), dai precedenza, 
 2. le dinamiche senza fonti primarie: cerca il documento originale (comunicato, deposito, rapporto, dataset), non l'articolo che lo riprende;
 3. le dinamiche con una sola famiglia: cerca il secondo metodo (es. un sondaggio accanto ai dati di piattaforma);
 4. Europa e Italia: per ogni chiave, se esiste un dato europeo o italiano sulla stessa domanda (Eurostat, Commissione UE, BCE, Banca d'Italia, Istat, Osservatori del Politecnico di Milano, AGID), mettilo nel calendario. I clienti di Francesco sono lì.
+
+## 6. RAPPORTI E ANALISTI (dal 30/11/2026)
+Le notizie dicono cosa è successo ieri; i rapporti dicono dove va l'IA nei mercati e nelle aziende. Vanno letti e usati quanto le notizie.
+- Il lettore ha un gruppo nuovo «Rapporti e analisti» (laboratori: Anthropic Economic Index, OpenAI, Microsoft Work Trend Index; consulenze: McKinsey, BCG, Bain, Deloitte, PwC, EY, KPMG, Accenture, Capgemini; analisti: Gartner, IDC, Forrester; fondi: Menlo, a16z, Sequoia, Bessemer, ICONIQ; indici: Stanford AI Index, Ramp AI Index, MIT; statistiche ufficiali: Census, Eurostat, OCSE, banche centrali; Italia: Osservatori del Politecnico di Milano, Anitec-Assinform, TEHA, Istat, Banca d'Italia) e un gruppo «IA nelle aziende» (casi, trimestrali, aziende italiane, Corriere, Repubblica).
+- A ogni giro: guarda i titoli nuovi di questi due gruppi PRIMA delle testate. Un rapporto nuovo che tocca una chiave si legge (la parte pubblica: comunicato, sintesi, grafici) e se ne estraggono i numeri con la loro popolazione e periodo.
+- Ogni rapporto annuale o periodico che tocca una chiave va nel calendario della chiave con il mese di uscita atteso (es. McKinsey State of AI, Stanford AI Index, Menlo State of Enterprise AI, Anthropic Economic Index, Microsoft Work Trend Index, Osservatorio IA del Politecnico).
+- Non limitarti a questa lista: se un rapporto citato da altri è rilevante, cercalo alla fonte e aggiungilo al calendario, e scrivi nel resoconto «fonte nuova: …» così Francesco la vede.
+- I rapporti delle società di consulenza e dei fondi hanno un interesse (vendere servizi o difendere investimenti): riportalo nel limite della prova. I rapporti a pagamento si usano solo per la parte pubblica.
