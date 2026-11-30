@@ -97,3 +97,9 @@ LA CHIAVE È UNA DOMANDA (dal 29/11/2026, sostituisce la regola del titolone com
 LETTURA A FAVORE DELLA CHIAVE (dal 29/11/2026): ogni dinamica ha "a_favore": "A", "B" oppure "nessuna" = quale delle due letture va nel verso della tesi della chiave («nessuna» se la dinamica è solo di contesto). La pagina usa questo campo per il verdetto della chiave, che riassume le dinamiche. Si scrive quando la dinamica nasce o viene rifondata; se la domanda cambia, ricontrollalo e annotalo nel registro.
 
 LETTURE (dal 30/11/2026): il prodotto sono le letture delle chiavi (insight), scritte secondo `letture.md`, con l'analista critico prima di salvare e i numeri dal registro (`registro.md`). Bilance e pesi restano dietro, come controllo.
+PROTEZIONE DELLE LETTURE (dal 1/12/2026, vale per i punti 4, 4-bis e 5):
+- Quando riscrivi una dinamica che esiste già, COPIA il suo campo "insight" così com'è nell'elemento nuovo. Mai ricostruire un elemento senza la sua lettura.
+- Quando togli o unisci una dinamica (punto 4 o 4-bis), spostala in "dinamiche_tolte" CON il suo "insight" e aggiungi "da_riscrivere": true. Se la sostituisci con una dinamica nuova sulla stessa domanda, la lettura va riscritta nel ripasso (sotto).
+- Le chiavi le cui dinamiche non hanno "ipotesi" (es. t10) non passano dal punto 4-5 né da pesi.py: si fa solo il ripasso delle letture.
+- CONTROLLO (punto 9): conta le letture prima e dopo il giro; se una lettura manca senza essere in "dinamiche_tolte", rimettila dalla versione letta all'inizio e scrivilo nel resoconto.
+RIPASSO DELLE LETTURE (dopo i pesi): segui `letture.md`, sezione «Quando», punti 3 e 4. Budget a parte: fino a 10 ricerche e 8 pagine per chiave riscritta.

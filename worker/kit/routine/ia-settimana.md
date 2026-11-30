@@ -89,7 +89,9 @@ DATA DI OGGI: è sempre la data di Roma, non quella UTC. Calcolala con `TZ=Europ
 
 6. TESI: rivedi la direzione di ogni tesi (regola delle 8 settimane come nella routine «ia») e segnala nel resoconto quelle senza fatti da 4 settimane.
 
-6-bis. DINAMICHE DELLE CHIAVI: non toccare i campi "dinamiche" (e il vecchio "dinamica") delle tesi, né ai_meccanismi e ai_mappa: li costruisce la routine «dinamiche» del lunedì.
+6-ter. NUMERI DAL REGISTRO (dal 1/12/2026): un numero che compare anche in una lettura delle chiavi (adozione, spesa, prezzi, capacità) si prende dal registro (`ai_osservazioni`, registro.md), la stessa osservazione per tutto il pannello. Se trovi un dato più recente, registralo prima come osservazione.
+
+6-bis. DINAMICHE DELLE CHIAVI: non toccare i campi "dinamiche" (e il vecchio "dinamica") delle tesi, comprese le letture ("insight") e la "risposta", né ai_meccanismi e ai_mappa: li costruisce la routine «dinamiche» del lunedì.
 
 7. CONTROLLO: ogni numero ha fonte e data; le due letture hanno la stessa misura; gli intrecci puntano a id esistenti; nessun fatto inventato per riempire una casella (una casella può restare con "dove_siamo" e "confidenza":"bassa"). Rileggi con get dopo ogni set.
 
