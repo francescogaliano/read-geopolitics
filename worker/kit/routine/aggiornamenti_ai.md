@@ -65,3 +65,5 @@ METODO DEI PESI: /tmp/routine/pesi.md (se manca: worker/kit/routine/pesi.md). Le
 8. CONTROLLO: ogni fatto con 3+ fonti nei titoli è tra i fatti o tra gli scartati; ogni prova nuova ha url aperto da te e scheda completa; pesi.py senza errori su ogni chiave cambiata; A+B=100.
 
 9. RESOCONTO e AVVISO DI FINE: nel resoconto, per ogni fatto: chiave, dinamica, effetto, peso prima→dopo; fatti scartati con una riga di motivo; l'eventuale allarme. Poi `curl -s -m 10 -X POST "$RG_API/v1/sala/evento" -H "authorization: Bearer $RG_TOKEN" -H "content-type: application/json" -d '{"routine":"aggiornamenti_ai","fase":"fine","esito":"ok oppure errore","nota":"una riga: N fatti, pesi spostati"}'`
+
+LETTURE (dal 30/11/2026): il prodotto sono le letture delle chiavi (insight), scritte secondo `letture.md`, con l'analista critico prima di salvare e i numeri dal registro (`registro.md`). Bilance e pesi restano dietro, come controllo.
