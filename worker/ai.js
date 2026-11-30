@@ -20,6 +20,8 @@
        ai_persone/<id>        le persone chiave dell'IA (26/11/2026, pubbliche): ruolo, perché è famosa, cosa fa ora, percorso, cosa ha sviluppato,
                               posizioni dichiarate con data e fonte, stima nel tempo, legami, notizie (le scrive la routine «persone»)
        ai_persone_foto/<id>   la foto scelta da Francesco su Wikimedia Commons, con licenza e crediti (la scrive solo il Worker, azione ai_persona_foto)
+       ai_misure/<id>         le misure del registro dei numeri (30/11/2026): definizione, unità, livelli di copertura delle fonti
+       ai_osservazioni/<id>   i numeri del registro: valore, periodo, popolazione, tipo, copertura, fonte, conflitto (kit/routine/registro.md)
        ai_c360/<cliente>      la vista 360° di un cliente: sintesi, PowerMap, numeri, IA, pari, incontro (dal 23/11/2026; SOLO nel database)
      nessuna di queste collezioni va sul sito pubblico (non sono in DB_SITE)
    - pannello /ig/ia (ai.html): azioni ai_get e ai_fonti

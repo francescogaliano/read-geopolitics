@@ -40,3 +40,6 @@ Quando scegli dove cercare (rifondazione, calendario, notizie), dai precedenza, 
 2. le dinamiche senza fonti primarie: cerca il documento originale (comunicato, deposito, rapporto, dataset), non l'articolo che lo riprende;
 3. le dinamiche con una sola famiglia: cerca il secondo metodo (es. un sondaggio accanto ai dati di piattaforma);
 4. Europa e Italia: per ogni chiave, se esiste un dato europeo o italiano sulla stessa domanda (Eurostat, Commissione UE, BCE, Banca d'Italia, Istat, Osservatori del Politecnico di Milano, AGID), mettilo nel calendario. I clienti di Francesco sono lì.
+
+## 7. REGISTRO DEI NUMERI (dal 30/11/2026)
+Ogni numero nuovo va nel registro (`registro.md`) con periodo, popolazione, tipo e copertura, PRIMA di entrare in una lettura. Per ogni misura cerca la fonte con la copertura più alta, non solo le fonti che hai già: il numero delle fonti conta meno della loro rappresentatività.
