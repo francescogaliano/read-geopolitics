@@ -8,7 +8,7 @@ import SPIEGATI_HTML from "./spiegati.html";
 import INV_HTML from "./inv.html";
 import PUB_HTML from "./chiavi-pub.html";
 import { PUB_KV, PUB_TOKEN_KV } from "./chiavi-pub.js";
-import { controllaTesi, pubblicabilitaGiorno } from "./ai-pubblicabile.js";
+import { controllaTesi, pubblicabilitaGiorno, fotografie } from "./ai-pubblicabile.js";
 import { pubAggiorna } from "./inv.js";
 import RS_HTML from "./rassegna.html";
 import GEO_JSON from "../public/geo.json";
@@ -259,7 +259,7 @@ async function dbPlan(env, w, cur, site, now) {
     obj[f] = w.replace_all ? obj[f].split(o).join(nw) : obj[f].replace(o, () => nw);
   } else throw dbErr(422, "bad_op", "op: set, create, update, delete o str_replace");
   let pubbl = null; /* controllo di pubblicabilità delle letture IA, a ogni salvataggio (non blocca mai) */
-  if (type === "ai_tesi") { try { const c = await controllaTesi(env, obj, now, key); pubbl = c.ris.map((r) => r.v); stmts.push(c.stmt); } catch (e) { pubbl = [{ errore: String(e && e.message || e) }]; } }
+  if (type === "ai_tesi") { try { const c = await controllaTesi(env, obj, now, key); pubbl = c.ris.map((r) => r.v); stmts.push(...(c.stmts || [c.stmt])); } catch (e) { pubbl = [{ errore: String(e && e.message || e) }]; } }
   const text = JSON.stringify(obj);
   if (text.length > 1000000) throw dbErr(413, "too_large", type + "/" + key + ": massimo 1.000.000 caratteri");
   const hash = await sha256(text);
@@ -7291,6 +7291,7 @@ export default {
     try { await tgMorning(env, false, null); } catch (e) { try { await kvSet(env, "tg_err", { at: new Date().toISOString(), msg: thErr(e) }); } catch (_) {} } // v33: Telegram, il mattino
     try { await salaTick(env); } catch (e) {} // v73: sala di controllo, avvisi
     try { if (new Date().getUTCHours() >= 5) await pubblicabilitaGiorno(env, romeToday(), kvGet, kvSet); } catch (e) {} // registro dei blocchi delle letture IA, una volta al giorno per tutte le chiavi
+    try { if (new Date().getUTCHours() >= 6) await fotografie(env, romeToday(), kvGet, kvSet); } catch (e) {} // fotografie delle chiavi IA: settimanale (lunedì) e mensile (giorno 1)
     try { await igStatsTick(env); } catch (e) {} // v86: statistiche Instagram, una volta al giorno
     try { await pushTick(env); } catch (e) { try { await kvSet(env, "push_err", { at: new Date().toISOString(), msg: String((e && e.message) || e) }); } catch (_) {} } // v-push: notifiche del sito
     try { await siteWarm(env); } catch (e) {} // v26: file dei dati del sito già pronto

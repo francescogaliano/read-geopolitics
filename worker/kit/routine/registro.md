@@ -11,6 +11,7 @@ Ogni numero che entra in una lettura passa prima dal registro. Il registro è la
   - tipo: dichiarato (dall'azienda in un documento) | misurato (dalla fonte sui suoi dati) | stimato dalla fonte | fonti anonime | calcolato da noi (con il conto in "calcolo");
   - copertura: alta | media | bassa, secondo la scheda della misura;
   - fonte {nome, url, uscita, aperta (data in cui hai aperto la pagina), originale (true solo se è il documento originale, non un articolo che lo riprende)}; se il numero l'hai letto di seconda mano e poi verificato sull'originale, aggiungi fonte_originale {nome, url, aperta}; conflitto (se la fonte ha un interesse: investe nei soggetti misurati, li vende…); limiti; registrata.
+  - classe della fonte (dal 1/12/2026), in fonte.classe o fonte_originale.classe: «P» primaria (enti pubblici, documenti depositati, rapporti pubblicati dall'autore), «S» stampa o sintesi che riporta dati altrui, «E» esclusa (licenza solo personale, condizioni che vietano la citazione, serie di dati altrui ricostruita per intero). Una fonte E NON blocca la lettura: diventa un giallo «fonte da sostituire» e la prossima routine cerca una fonte P o S che dia lo stesso dato (o uno equivalente) e la sostituisce, annotando la scheda vecchia. Se non hai letto le condizioni d'uso, metti S e scrivilo nella nota.
 - Esempi già scritti: misure `spesa-modelli-ia`, `spesa-ia-aziende`; 10 osservazioni (Anthropic S-1, OpenAI, Menlo, Ramp, OpenRouter).
 
 ## Regole

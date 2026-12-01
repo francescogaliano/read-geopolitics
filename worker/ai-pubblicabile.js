@@ -11,7 +11,7 @@
    Tutto è privato: il modo pubblico del sito non mostra mai questi campi (soloPubblico in ai.js).
    I nomi riservati non stanno qui: vengono da ai_clienti e da ai_config/riservati. */
 
-export const REGOLE = "v2.3.1";
+export const REGOLE = "v2.4";
 export const SOGLIA_GIORNI = 90;
 
 const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
@@ -30,6 +30,7 @@ const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
   bilancia: ["giallo", "La risposta è netta mentre le prove sul futuro sono in equilibrio."],
   senza_trappola: ["giallo", "Manca l'avvertenza sul modo tipico in cui il consiglio fallisce."],
   consiglio_misura: ["giallo", "Il consiglio misura la causa indicata dal modello invece di agire su di essa."],
+  fonte_da_sostituire: ["giallo", "Un numero viene da una fonte che non possiamo citare: è in corso la sostituzione con una fonte ammessa."],
   vecchio: ["grigio"], senza_date: ["grigio"], seconda_mano_dich: ["grigio"],
 };
 /* la smentita non si controlla: contiene soglie («sotto il 60%»), non dati */
@@ -43,6 +44,9 @@ const trova = (dove, x) => { const t = norm(x), d = dec(x); if (t == null) retur
 const giorno = (s) => { const m = String(s || "").match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/); return m ? Date.parse(`${m[1]}-${m[2]}-${m[3] || "01"}T12:00:00Z`) : NaN; };
 const testoInsight = (I) => [...TESTI.map((k) => I[k] || ""), (I.fatto && I.fatto.testo) || "", ...(I.numeri || []).map((n) => `${n.valore || ""} ${n.testo || ""}`)].join(" \n ");
 const verificata = (o) => !!(o && ((o.fonte && o.fonte.originale === true) || (o.fonte_originale && o.fonte_originale.aperta)));
+/* Classe della fonte (politica fonti): P primaria, S stampa o sintesi, E esclusa (licenza personale, citazione vietata, serie altrui copiata).
+   Si legge da fonte_originale.classe, poi fonte.classe. Una E non blocca: diventa un giallo «da sostituire» finché non c'è una fonte ammessa. */
+const classeDi = (o) => String(((o && o.fonte_originale) || {}).classe || ((o && o.fonte) || {}).classe || "").toUpperCase();
 const testoDi = (v) => (v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 /* tutti i numeri di un'osservazione: anche valori scritti come testo («55 / 52») e variazioni scritte come oggetto */
 const numeriDi = (o) => { const s = new Set([norm(o.valore)]); for (const f of [o.valore, o.unita, o.variazione, o.limiti]) for (const x of testoDi(f).match(RE_TUTTI) || []) s.add(norm(x)); return s; };
@@ -89,6 +93,7 @@ export function valutaInsight(T, d, I, oss, riservati, oggi) {
   const dich = new Set(I.seconde_mani || []);
   for (const [k, o] of collegate) if (o) {
     if (o.non_pubblicabile) add("oss_non_pubbl", `osservazione segnata non pubblicabile: ${k}`);
+    else if (classeDi(o) === "E") add("fonte_da_sostituire", `fonte di classe E (non citabile), da sostituire: ${k}`);
     else if (!verificata(o)) add(dich.has(k) ? "seconda_mano_dich" : "seconda_mano", `${dich.has(k) ? "fonte di seconda mano dichiarata" : "fonte non verificata sull'originale"}: ${k}`);
   }
   // 4-5. grafico
@@ -166,10 +171,10 @@ export function registroBlocchi(prec, chiave, T, ris, oggi) {
     const prima = new Map((p.aperti || []).map((b) => [b.testo, b]));
     const aperti = v.blocchi.map((b) => ({ ...b, dal: (prima.get(b.testo) || {}).dal || oggi }));
     const ora = new Set(aperti.map((b) => b.testo));
-    const risolti = [...(p.risolti || []), ...(p.aperti || []).filter((b) => !ora.has(b.testo)).map((b) => ({ ...b, risolto: oggi }))].slice(-200);
+    const risolti = [...(p.risolti || []), ...(p.aperti || []).filter((b) => !ora.has(b.testo)).map((b) => ({ ...b, risolto: oggi }))]; /* niente tagli: è lo storico */
     const storia = [...(p.storia || [])];
     if (!storia.length || storia[storia.length - 1].grado !== v.grado) storia.push({ data: oggi, grado: v.grado, rossi: v.rossi, gialli: v.gialli });
-    letture.push({ dinamica, titolo, grado: v.grado, rossi: v.rossi, gialli: v.gialli, numeri_verificati: v.numeri_verificati, note_lettore: v.note_lettore, aperti, risolti, storia: storia.slice(-60) });
+    letture.push({ dinamica, titolo, grado: v.grado, rossi: v.rossi, gialli: v.gialli, numeri_verificati: v.numeri_verificati, note_lettore: v.note_lettore, aperti, risolti, storia });
     vecchie.delete(dinamica);
   }
   for (const [, l] of vecchie) letture.push({ ...l, grado: "—", nota: "lettura non più presente nella chiave", aperti: [], risolti: [...(l.risolti || []), ...(l.aperti || []).map((b) => ({ ...b, risolto: oggi }))] });
@@ -195,8 +200,11 @@ export async function controllaTesi(env, T, nowIso, chiave) {
   const p = await env.DB.prepare("SELECT data FROM rdocs WHERE type='ai_blocchi' AND key=?1").bind(chiave).first();
   const reg = registroBlocchi(p ? JSON.parse(p.data) : null, chiave, T, ris, oggi);
   const stmt = env.DB.prepare("INSERT INTO rdocs (type,key,version,hash,data,updated_at) VALUES ('ai_blocchi',?1,1,'',?2,?3) ON CONFLICT(type,key) DO UPDATE SET version=version+1, data=?2, updated_at=?3").bind(chiave, JSON.stringify(reg), nowIso || new Date().toISOString());
-  return { ris, stmt };
+  return { ris, stmt, stmts: [stmt, revBlocchi(env, chiave)] };
 }
+
+/* Ogni versione del registro dei blocchi va anche in rrevisions: lo storico non si perde mai. */
+const revBlocchi = (env, chiave) => env.DB.prepare("INSERT OR IGNORE INTO rrevisions (type,key,version,data,created_at) SELECT type,key,version,data,updated_at FROM rdocs WHERE type='ai_blocchi' AND key=?1").bind(chiave);
 
 /* Ogni giorno, per TUTTE le chiavi (anche quelle che nessuno ha salvato): aggiorna solo il registro dei blocchi. */
 export async function pubblicabilitaGiorno(env, oggiRoma, kvGet, kvSet) {
@@ -209,6 +217,53 @@ export async function pubblicabilitaGiorno(env, oggiRoma, kvGet, kvSet) {
     const p = await env.DB.prepare("SELECT data FROM rdocs WHERE type='ai_blocchi' AND key=?1").bind(x.key).first();
     const reg = registroBlocchi(p ? JSON.parse(p.data) : null, x.key, T, ris, now.slice(0, 10));
     await env.DB.prepare("INSERT INTO rdocs (type,key,version,hash,data,updated_at) VALUES ('ai_blocchi',?1,1,'',?2,?3) ON CONFLICT(type,key) DO UPDATE SET version=version+1, data=?2, updated_at=?3").bind(x.key, JSON.stringify(reg), now).run();
+    await revBlocchi(env, x.key).run();
   }
   await kvSet(env, k, tag);
+}
+
+
+/* FOTOGRAFIE: cosa dicevano le chiavi in un momento. Settimanale (ogni lunedì, ai_fotografie/AAAA-Www) e mensile
+   (il primo del mese, ai_fotografie/AAAA-MM, con i cambi rispetto al mese prima). Non si riscrivono: una per periodo.
+   Servono a raccontare nel tempo «a novembre dicevamo X, a febbraio Y, perché Z». */
+function settimanaIso(d) { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const g = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - g); const a = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + "-W" + String(Math.ceil(((t - a) / 864e5 + 1) / 7)).padStart(2, "0"); }
+function fotoChiave(key, T, B) {
+  const reg = new Map(((B && B.letture) || []).map((l) => [l.dinamica, l]));
+  return { chiave: key, quesito: (T.quesito || {}).testo || T.quesito || "", risposta: (T.risposta || {}).per_ora || "", fiducia: (T.risposta || {}).fiducia || "",
+    letture: (T.dinamiche || []).map((d, i) => { if (!d || !d.insight) return null; const I = d.insight, id = d.meccanismo || d.id || String(i), r = reg.get(id) || {};
+      return { dinamica: id, titolo: I.titolo || "", per_domanda: I.per_domanda || "", fiducia: I.fiducia || "", peso_A: d.calcolo && d.calcolo.peso_A != null ? d.calcolo.peso_A : null,
+        lettura_bilancia: ((d.calcolo || {}).lettura || {}).testo || null, grado: r.grado || null, gialli: r.gialli != null ? r.gialli : null,
+        numeri: (I.numeri || []).map((n) => ({ valore: n.valore, testo: n.testo, osservazione: n.osservazione || null })),
+        smentita: I.smentita || "", verifica: I.verifica || null, aggiornato: I.aggiornato || null }; }).filter(Boolean) };
+}
+export async function fotografie(env, oggiRoma, kvGet, kvSet) {
+  const d = new Date(oggiRoma + "T12:00:00Z"), sett = d.getUTCDay() === 1 ? settimanaIso(d) : null, mese = d.getUTCDate() === 1 ? oggiRoma.slice(0, 7) : null;
+  const k = "ai_foto_giorno"; if (!sett && !mese) return; if ((await kvGet(env, k)) === oggiRoma) return;
+  const t = await env.DB.prepare("SELECT key, data FROM rdocs WHERE type='ai_tesi'").all();
+  const b = await env.DB.prepare("SELECT key, data FROM rdocs WHERE type='ai_blocchi'").all();
+  const blocchi = new Map((b.results || []).map((x) => { try { return [x.key, JSON.parse(x.data)]; } catch (e) { return [x.key, null]; } }));
+  const chiavi = [];
+  for (const x of t.results || []) { try { chiavi.push(fotoChiave(x.key, JSON.parse(x.data), blocchi.get(x.key))); } catch (e) {} }
+  const gradi = { A: 0, B: 0, C: 0 }; for (const c of chiavi) for (const l of c.letture) if (gradi[l.grado] != null) gradi[l.grado]++;
+  const now = new Date().toISOString(), scrivi = async (id, doc) => {
+    await env.DB.prepare("INSERT OR IGNORE INTO rdocs (type,key,version,hash,data,updated_at) VALUES ('ai_fotografie',?1,1,'',?2,?3)").bind(id, JSON.stringify(doc), now).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO rrevisions (type,key,version,data,created_at) SELECT type,key,version,data,updated_at FROM rdocs WHERE type='ai_fotografie' AND key=?1").bind(id).run();
+  };
+  if (sett) await scrivi(sett, { periodo: "settimana", id: sett, data: oggiRoma, gradi, chiavi });
+  if (mese) {
+    const pm = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+    const p = await env.DB.prepare("SELECT data FROM rdocs WHERE type='ai_fotografie' AND key=?1").bind(pm).first();
+    let prima = null; try { prima = p ? JSON.parse(p.data) : null; } catch (e) {}
+    const cambi = [];
+    if (prima) { const pc = new Map((prima.chiavi || []).map((c) => [c.chiave, c]));
+      for (const c of chiavi) { const q = pc.get(c.chiave); if (!q) { cambi.push({ chiave: c.chiave, cosa: "chiave nuova" }); continue; }
+        if (q.risposta !== c.risposta) cambi.push({ chiave: c.chiave, cosa: "risposta", prima: q.risposta, ora: c.risposta });
+        const ql = new Map((q.letture || []).map((l) => [l.dinamica, l]));
+        for (const l of c.letture) { const o = ql.get(l.dinamica); if (!o) { cambi.push({ chiave: c.chiave, dinamica: l.dinamica, cosa: "lettura nuova" }); continue; }
+          if (o.per_domanda !== l.per_domanda) cambi.push({ chiave: c.chiave, dinamica: l.dinamica, cosa: "risposta della lettura", prima: o.per_domanda, ora: l.per_domanda });
+          if (o.grado !== l.grado) cambi.push({ chiave: c.chiave, dinamica: l.dinamica, cosa: "grado", prima: o.grado, ora: l.grado });
+          if (o.peso_A !== l.peso_A) cambi.push({ chiave: c.chiave, dinamica: l.dinamica, cosa: "peso della bilancia", prima: o.peso_A, ora: l.peso_A }); } } }
+    await scrivi(mese, { periodo: "mese", id: mese, data: oggiRoma, gradi, chiavi, rispetto_a: prima ? pm : null, cambi });
+  }
+  await kvSet(env, k, oggiRoma);
 }
