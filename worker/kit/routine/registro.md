@@ -10,7 +10,7 @@ Ogni numero che entra in una lettura passa prima dal registro. Il registro è la
   - popolazione (chi copre, a parole: «aziende USA clienti di Ramp»), area;
   - tipo: dichiarato (dall'azienda in un documento) | misurato (dalla fonte sui suoi dati) | stimato dalla fonte | fonti anonime | calcolato da noi (con il conto in "calcolo");
   - copertura: alta | media | bassa, secondo la scheda della misura;
-  - fonte {nome, url, uscita}; conflitto (se la fonte ha un interesse: investe nei soggetti misurati, li vende…); limiti; registrata.
+  - fonte {nome, url, uscita, aperta (data in cui hai aperto la pagina), originale (true solo se è il documento originale, non un articolo che lo riprende)}; se il numero l'hai letto di seconda mano e poi verificato sull'originale, aggiungi fonte_originale {nome, url, aperta}; conflitto (se la fonte ha un interesse: investe nei soggetti misurati, li vende…); limiti; registrata.
 - Esempi già scritti: misure `spesa-modelli-ia`, `spesa-ia-aziende`; 10 osservazioni (Anthropic S-1, OpenAI, Menlo, Ramp, OpenRouter).
 
 ## Regole
