@@ -11,7 +11,7 @@
    Tutto è privato: il modo pubblico del sito non mostra mai questi campi (soloPubblico in ai.js).
    I nomi riservati non stanno qui: vengono da ai_clienti e da ai_config/riservati. */
 
-export const REGOLE = "v2.2";
+export const REGOLE = "v2.3";
 export const SOGLIA_GIORNI = 90;
 
 const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
@@ -28,10 +28,12 @@ const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
   verifica_scaduta: ["giallo", "La data di verifica è passata: l'esito va ancora letto."],
   da_riscrivere: ["giallo", "La lettura è in revisione."],
   bilancia: ["giallo", "La risposta è netta mentre le prove sul futuro sono in equilibrio."],
+  senza_trappola: ["giallo", "Manca l'avvertenza sul modo tipico in cui il consiglio fallisce."],
+  consiglio_misura: ["giallo", "Il consiglio misura la causa indicata dal modello invece di agire su di essa."],
   vecchio: ["grigio"], senza_date: ["grigio"], seconda_mano_dich: ["grigio"],
 };
 /* la smentita non si controlla: contiene soglie («sotto il 60%»), non dati */
-const TESTI = ["titolo", "per_domanda", "cosa_vuol_dire", "aspettati", "se_compri", "se_vendi", "risposta_bilancia"];
+const TESTI = ["titolo", "per_domanda", "cosa_vuol_dire", "aspettati", "se_compri", "se_vendi", "trappola", "risposta_bilancia"];
 const RE_NUM = /[+\-−]?\d+(?:[.,]\d+)?(?=\s?(?:%|‰|punti\b|pt\b|pb\b|bp\b|mld|miliard|milion|\$|€|x\b|volte\b))/gi;
 const RE_TUTTI = /\d+(?:[.,]\d+)?/g;
 const norm = (s) => { let x = String(s).replace("−", "-").replace(/^[+\-]/, ""); if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ""); const v = parseFloat(x.replace(",", ".")); return isNaN(v) ? null : Math.abs(v); };
@@ -114,6 +116,9 @@ export function valutaInsight(T, d, I, oss, riservati, oggi) {
   if (I.da_riscrivere) add("da_riscrivere", "la lettura è segnata «da riscrivere»");
   const L = (d.calcolo && d.calcolo.lettura) || {}, pA = d.calcolo && d.calcolo.peso_A != null ? d.calcolo.peso_A : ((d.ipotesi || [])[0] || {}).peso;
   if ((/insufficienti/i.test(L.testo || "") || (pA != null && pA >= 40 && pA <= 60)) && !I.risposta_bilancia) add("bilancia", "la bilancia è in equilibrio o con prove insufficienti e la lettura non spiega perché la risposta è netta");
+  // 8-bis. il consiglio agisce sulla causa (giudizio dell'analista) e dichiara la sua trappola
+  if (!String(I.trappola || "").trim()) add("senza_trappola", "manca la «trappola»: il modo tipico in cui il consiglio fallisce");
+  if (I.consiglio_causa && /misura/i.test(I.consiglio_causa.esito || "") && !/agisce/i.test(I.consiglio_causa.esito || "")) add("consiglio_misura", "secondo l'analista «se compri / se vendi» misura la causa invece di agire su di essa");
   // 9. nomi riservati
   const tutto = JSON.stringify(I).toLowerCase();
   for (const n of riservati) { const x = String(n || "").trim().toLowerCase(); if (x.length >= 3 && new RegExp("(^|[^a-zà-ù0-9])" + x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-zà-ù0-9])").test(tutto)) { add("riservato", "compare un nome riservato (cliente o datore di lavoro)"); break; } }
