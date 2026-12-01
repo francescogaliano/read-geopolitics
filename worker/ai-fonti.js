@@ -25,6 +25,8 @@ export const AI_FONTI = [
   F("aws-ml", "AWS · Machine Learning", "fornitori", "en", "https://aws.amazon.com/blogs/machine-learning/feed/"),
   F("nvidia", "Nvidia · comunicati", "fornitori", "en", "https://nvidianews.nvidia.com/releases.xml", g("site:nvidianews.nvidia.com")),
   F("chip", "Chip e semiconduttori", "fornitori", "en", g("AI chips TSMC OR Nvidia OR AMD OR Broadcom export")),
+  F("energia-ia", "Energia e data center", "fornitori", "en", g("data center power grid OR electricity OR nuclear AI demand")),
+  F("energia-ia-it", "Energia e data center · Italia ed Europa", "fornitori", "it", g("data center energia rete elettrica intelligenza artificiale", "it")),
   F("huggingface", "Hugging Face", "fornitori", "en", "https://huggingface.co/blog/feed.xml"),
   // ricerca e misure
   F("arxiv-ai", "arXiv · cs.AI", "ricerca", "en", "https://rss.arxiv.org/rss/cs.AI"),
@@ -66,6 +68,8 @@ export const AI_FONTI = [
   F("cina-ai", "Cina · regole IA", "regole", "en", g("China AI regulation OR CAC generative AI")),
   F("garante", "Garante privacy · IA", "regole", "it", g("site:garanteprivacy.it intelligenza artificiale", "it")),
   F("acn-agid", "ACN e AgID", "regole", "it", g("ACN OR AgID intelligenza artificiale", "it")),
+  F("copyright-ia", "Diritto d'autore e dati di addestramento", "regole", "en", g("AI copyright lawsuit OR licensing deal training data")),
+  F("copyright-ia-it", "Diritto d'autore e IA · Italia ed Europa", "regole", "it", g("diritto d'autore intelligenza artificiale addestramento", "it")),
   // sicurezza, crittografia e scoperte (dal 01/12/2026): mancavano, e la notizia sulla crittografia è passata quasi inosservata
   F("crittografia-ia", "IA e crittografia", "sicurezza", "en", g("AI cryptography OR cryptanalysis OR \"post-quantum\" OR RSA OR encryption break")),
   F("cyber-ia", "Attacchi informatici con l'IA", "sicurezza", "en", g("AI-enabled cyberattack OR \"AI-powered\" hack government OR breach")),
