@@ -11,7 +11,7 @@
    Tutto è privato: il modo pubblico del sito non mostra mai questi campi (soloPubblico in ai.js).
    I nomi riservati non stanno qui: vengono da ai_clienti e da ai_config/riservati. */
 
-export const REGOLE = "v2.4";
+export const REGOLE = "v2.5";
 export const SOGLIA_GIORNI = 90;
 
 const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
@@ -47,6 +47,7 @@ const verificata = (o) => !!(o && ((o.fonte && o.fonte.originale === true) || (o
 /* Classe della fonte (politica fonti): P primaria, S stampa o sintesi, E esclusa (licenza personale, citazione vietata, serie altrui copiata).
    Si legge da fonte_originale.classe, poi fonte.classe. Una E non blocca: diventa un giallo «da sostituire» finché non c'è una fonte ammessa. */
 const classeDi = (o) => String(((o && o.fonte_originale) || {}).classe || ((o && o.fonte) || {}).classe || "").toUpperCase();
+const ESITI = new Set(["confermata", "smentita", "non decisiva"]);
 const testoDi = (v) => (v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 /* tutti i numeri di un'osservazione: anche valori scritti come testo («55 / 52») e variazioni scritte come oggetto */
 const numeriDi = (o) => { const s = new Set([norm(o.valore)]); for (const f of [o.valore, o.unita, o.variazione, o.limiti]) for (const x of testoDi(f).match(RE_TUTTI) || []) s.add(norm(x)); return s; };
@@ -115,7 +116,9 @@ export function valutaInsight(T, d, I, oss, riservati, oggi) {
   else {
     const cal = [...(d.calendario || []), ...(T.calendario || [])];
     if (cal.length && !cal.some((c) => c.prossima_uscita && String(c.prossima_uscita).slice(0, 7) === String(V.data).slice(0, 7))) add("verifica_fuori_cal", "la data di verifica non corrisponde a un'uscita del calendario");
-    if (giorno(V.data) < giorno(oggi)) add("verifica_scaduta", "la data di verifica è passata: va letto l'esito");
+    /* esiti: [{data, esito: "confermata" | "smentita" | "non decisiva", dato, fonte, nota}]; la verifica è chiusa se c'è un esito dal giorno della verifica in poi */
+    const esiti = (V.esiti || []).filter((e) => e && ESITI.has(e.esito) && giorno(e.data) >= giorno(V.data));
+    if (giorno(V.data) < giorno(oggi) && !esiti.length) add("verifica_scaduta", "la data di verifica è passata: va letto e registrato l'esito");
   }
   // 7-8. stato e bilancia
   if (I.da_riscrivere) add("da_riscrivere", "la lettura è segnata «da riscrivere»");
@@ -234,7 +237,7 @@ function fotoChiave(key, T, B) {
       return { dinamica: id, titolo: I.titolo || "", per_domanda: I.per_domanda || "", fiducia: I.fiducia || "", peso_A: d.calcolo && d.calcolo.peso_A != null ? d.calcolo.peso_A : null,
         lettura_bilancia: ((d.calcolo || {}).lettura || {}).testo || null, grado: r.grado || null, gialli: r.gialli != null ? r.gialli : null,
         numeri: (I.numeri || []).map((n) => ({ valore: n.valore, testo: n.testo, osservazione: n.osservazione || null })),
-        smentita: I.smentita || "", verifica: I.verifica || null, aggiornato: I.aggiornato || null }; }).filter(Boolean) };
+        smentita: I.smentita || "", verifica: I.verifica || null, esiti: (I.verifica || {}).esiti || [], aggiornato: I.aggiornato || null }; }).filter(Boolean) };
 }
 export async function fotografie(env, oggiRoma, kvGet, kvSet) {
   const d = new Date(oggiRoma + "T12:00:00Z"), sett = d.getUTCDay() === 1 ? settimanaIso(d) : null, mese = d.getUTCDate() === 1 ? oggiRoma.slice(0, 7) : null;
