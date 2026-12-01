@@ -259,7 +259,7 @@ async function dbPlan(env, w, cur, site, now) {
     obj[f] = w.replace_all ? obj[f].split(o).join(nw) : obj[f].replace(o, () => nw);
   } else throw dbErr(422, "bad_op", "op: set, create, update, delete o str_replace");
   let pubbl = null; /* controllo di pubblicabilità delle letture IA, a ogni salvataggio (non blocca mai) */
-  if (type === "ai_tesi") { try { const c = await controllaTesi(env, obj, now, key); pubbl = c.ris.map((r) => r.v); stmts.push(c.stmt); } catch (e) { pubbl = [{ errore: String(e && e.message || e) }]; } }
+  if (type === "ai_tesi") { try { const c = await controllaTesi(env, obj, now, key); pubbl = c.ris.map((r) => r.v); stmts.push(...(c.stmts || [c.stmt])); } catch (e) { pubbl = [{ errore: String(e && e.message || e) }]; } }
   const text = JSON.stringify(obj);
   if (text.length > 1000000) throw dbErr(413, "too_large", type + "/" + key + ": massimo 1.000.000 caratteri");
   const hash = await sha256(text);

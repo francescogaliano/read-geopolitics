@@ -166,10 +166,10 @@ export function registroBlocchi(prec, chiave, T, ris, oggi) {
     const prima = new Map((p.aperti || []).map((b) => [b.testo, b]));
     const aperti = v.blocchi.map((b) => ({ ...b, dal: (prima.get(b.testo) || {}).dal || oggi }));
     const ora = new Set(aperti.map((b) => b.testo));
-    const risolti = [...(p.risolti || []), ...(p.aperti || []).filter((b) => !ora.has(b.testo)).map((b) => ({ ...b, risolto: oggi }))].slice(-200);
+    const risolti = [...(p.risolti || []), ...(p.aperti || []).filter((b) => !ora.has(b.testo)).map((b) => ({ ...b, risolto: oggi }))]; /* niente tagli: è lo storico */
     const storia = [...(p.storia || [])];
     if (!storia.length || storia[storia.length - 1].grado !== v.grado) storia.push({ data: oggi, grado: v.grado, rossi: v.rossi, gialli: v.gialli });
-    letture.push({ dinamica, titolo, grado: v.grado, rossi: v.rossi, gialli: v.gialli, numeri_verificati: v.numeri_verificati, note_lettore: v.note_lettore, aperti, risolti, storia: storia.slice(-60) });
+    letture.push({ dinamica, titolo, grado: v.grado, rossi: v.rossi, gialli: v.gialli, numeri_verificati: v.numeri_verificati, note_lettore: v.note_lettore, aperti, risolti, storia });
     vecchie.delete(dinamica);
   }
   for (const [, l] of vecchie) letture.push({ ...l, grado: "—", nota: "lettura non più presente nella chiave", aperti: [], risolti: [...(l.risolti || []), ...(l.aperti || []).map((b) => ({ ...b, risolto: oggi }))] });
@@ -195,8 +195,11 @@ export async function controllaTesi(env, T, nowIso, chiave) {
   const p = await env.DB.prepare("SELECT data FROM rdocs WHERE type='ai_blocchi' AND key=?1").bind(chiave).first();
   const reg = registroBlocchi(p ? JSON.parse(p.data) : null, chiave, T, ris, oggi);
   const stmt = env.DB.prepare("INSERT INTO rdocs (type,key,version,hash,data,updated_at) VALUES ('ai_blocchi',?1,1,'',?2,?3) ON CONFLICT(type,key) DO UPDATE SET version=version+1, data=?2, updated_at=?3").bind(chiave, JSON.stringify(reg), nowIso || new Date().toISOString());
-  return { ris, stmt };
+  return { ris, stmt, stmts: [stmt, revBlocchi(env, chiave)] };
 }
+
+/* Ogni versione del registro dei blocchi va anche in rrevisions: lo storico non si perde mai. */
+const revBlocchi = (env, chiave) => env.DB.prepare("INSERT OR IGNORE INTO rrevisions (type,key,version,data,created_at) SELECT type,key,version,data,updated_at FROM rdocs WHERE type='ai_blocchi' AND key=?1").bind(chiave);
 
 /* Ogni giorno, per TUTTE le chiavi (anche quelle che nessuno ha salvato): aggiorna solo il registro dei blocchi. */
 export async function pubblicabilitaGiorno(env, oggiRoma, kvGet, kvSet) {
@@ -209,6 +212,7 @@ export async function pubblicabilitaGiorno(env, oggiRoma, kvGet, kvSet) {
     const p = await env.DB.prepare("SELECT data FROM rdocs WHERE type='ai_blocchi' AND key=?1").bind(x.key).first();
     const reg = registroBlocchi(p ? JSON.parse(p.data) : null, x.key, T, ris, now.slice(0, 10));
     await env.DB.prepare("INSERT INTO rdocs (type,key,version,hash,data,updated_at) VALUES ('ai_blocchi',?1,1,'',?2,?3) ON CONFLICT(type,key) DO UPDATE SET version=version+1, data=?2, updated_at=?3").bind(x.key, JSON.stringify(reg), now).run();
+    await revBlocchi(env, x.key).run();
   }
   await kvSet(env, k, tag);
 }
