@@ -11,7 +11,7 @@
    Tutto è privato: il modo pubblico del sito non mostra mai questi campi (soloPubblico in ai.js).
    I nomi riservati non stanno qui: vengono da ai_clienti e da ai_config/riservati. */
 
-export const REGOLE = "v2.1";
+export const REGOLE = "v2.2";
 export const SOGLIA_GIORNI = 90;
 
 const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
@@ -30,7 +30,8 @@ const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
   bilancia: ["giallo", "La risposta è netta mentre le prove sul futuro sono in equilibrio."],
   vecchio: ["grigio"], senza_date: ["grigio"], seconda_mano_dich: ["grigio"],
 };
-const TESTI = ["titolo", "per_domanda", "cosa_vuol_dire", "aspettati", "se_compri", "se_vendi", "smentita", "risposta_bilancia"];
+/* la smentita non si controlla: contiene soglie («sotto il 60%»), non dati */
+const TESTI = ["titolo", "per_domanda", "cosa_vuol_dire", "aspettati", "se_compri", "se_vendi", "risposta_bilancia"];
 const RE_NUM = /[+\-−]?\d+(?:[.,]\d+)?(?=\s?(?:%|‰|punti\b|pt\b|pb\b|bp\b|mld|miliard|milion|\$|€|x\b|volte\b))/gi;
 const RE_TUTTI = /\d+(?:[.,]\d+)?/g;
 const norm = (s) => { let x = String(s).replace("−", "-").replace(/^[+\-]/, ""); if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ""); const v = parseFloat(x.replace(",", ".")); return isNaN(v) ? null : Math.abs(v); };
@@ -40,7 +41,9 @@ const trova = (dove, x) => { const t = norm(x), d = dec(x); if (t == null) retur
 const giorno = (s) => { const m = String(s || "").match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/); return m ? Date.parse(`${m[1]}-${m[2]}-${m[3] || "01"}T12:00:00Z`) : NaN; };
 const testoInsight = (I) => [...TESTI.map((k) => I[k] || ""), (I.fatto && I.fatto.testo) || "", ...(I.numeri || []).map((n) => `${n.valore || ""} ${n.testo || ""}`)].join(" \n ");
 const verificata = (o) => !!(o && ((o.fonte && o.fonte.originale === true) || (o.fonte_originale && o.fonte_originale.aperta)));
-const numeriDi = (o) => { const s = new Set([norm(o.valore)]); for (const f of [o.unita, o.variazione, o.limiti]) for (const x of String(f || "").match(RE_TUTTI) || []) s.add(norm(x)); return s; };
+const testoDi = (v) => (v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+/* tutti i numeri di un'osservazione: anche valori scritti come testo («55 / 52») e variazioni scritte come oggetto */
+const numeriDi = (o) => { const s = new Set([norm(o.valore)]); for (const f of [o.valore, o.unita, o.variazione, o.limiti]) for (const x of testoDi(f).match(RE_TUTTI) || []) s.add(norm(x)); return s; };
 
 export function chiaviOss(I) {
   const s = new Set(I.osservazioni || []);
