@@ -11,7 +11,7 @@
    Tutto è privato: il modo pubblico del sito non mostra mai questi campi (soloPubblico in ai.js).
    I nomi riservati non stanno qui: vengono da ai_clienti e da ai_config/riservati. */
 
-export const REGOLE = "v2";
+export const REGOLE = "v2.1";
 export const SOGLIA_GIORNI = 90;
 
 const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
@@ -31,9 +31,12 @@ const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
   vecchio: ["grigio"], senza_date: ["grigio"], seconda_mano_dich: ["grigio"],
 };
 const TESTI = ["titolo", "per_domanda", "cosa_vuol_dire", "aspettati", "se_compri", "se_vendi", "smentita", "risposta_bilancia"];
-const RE_NUM = /[+\-−]?\d+(?:[.,]\d+)?(?=\s?(?:%|‰|punti\b|pt\b|mld|miliard|milion|\$|€|x\b|volte\b))/gi;
+const RE_NUM = /[+\-−]?\d+(?:[.,]\d+)?(?=\s?(?:%|‰|punti\b|pt\b|pb\b|bp\b|mld|miliard|milion|\$|€|x\b|volte\b))/gi;
 const RE_TUTTI = /\d+(?:[.,]\d+)?/g;
-const norm = (s) => { const v = parseFloat(String(s).replace("−", "-").replace(/^\+/, "").replace(",", ".")); return isNaN(v) ? null : Math.abs(v); };
+const norm = (s) => { let x = String(s).replace("−", "-").replace(/^[+\-]/, ""); if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ""); const v = parseFloat(x.replace(",", ".")); return isNaN(v) ? null : Math.abs(v); };
+const dec = (s) => { const m = String(s).match(/[.,](\d+)$/); return m && !/^\D?\d{1,3}(\.\d{3})+$/.test(String(s)) ? m[1].length : 0; };
+/* un numero del testo corrisponde a uno del registro se è uguale dopo l'arrotondamento alla precisione del testo (41 ↔ 41,3; 69 ↔ 68,6) */
+const trova = (dove, x) => { const t = norm(x), d = dec(x); if (t == null) return null; if (dove.has(t)) return dove.get(t); let best = null; for (const [v, p] of dove) if (v != null && Math.abs(Math.round(v * 10 ** d) / 10 ** d - t) < 1e-9) { if (!best || (p.collegato && !best.collegato) || (p.verificato && !best.verificato)) best = p; } return best; };
 const giorno = (s) => { const m = String(s || "").match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/); return m ? Date.parse(`${m[1]}-${m[2]}-${m[3] || "01"}T12:00:00Z`) : NaN; };
 const testoInsight = (I) => [...TESTI.map((k) => I[k] || ""), (I.fatto && I.fatto.testo) || "", ...(I.numeri || []).map((n) => `${n.valore || ""} ${n.testo || ""}`)].join(" \n ");
 const verificata = (o) => !!(o && ((o.fonte && o.fonte.originale === true) || (o.fonte_originale && o.fonte_originale.aperta)));
@@ -65,13 +68,13 @@ export function valutaInsight(T, d, I, oss, riservati, oggi) {
   for (const x of testoInsight(I).match(RE_NUM) || []) { const v = norm(x); if (v != null && !visti.has(v)) visti.set(v, x.trim()); }
   let tot = 0, ver = 0;
   for (const [v, x] of visti) {
-    tot++; const p = dove.get(v);
+    tot++; const p = trova(dove, x);
     if (!p) add("numero_fuori", `numero nel testo che non esiste nel registro: ${x}`);
     else { if (p.verificato) ver++; if (!p.collegato) add("numero_non_collegato", `numero presente nel registro ma non collegato alla lettura: ${x}`); }
   }
   for (const n of I.numeri || []) if (!n.osservazione && !(n.calcolato && n.conto)) {
     if (n.calcolato) add("calcolo_senza_conto", `valore calcolato senza il conto: ${n.valore}`);
-    else add(dove.has(norm(n.valore)) ? "numero_non_collegato" : "numero_fuori", `numero grande senza osservazione: ${n.valore}`);
+    else add(trova(dove, String(n.valore).replace(/[^\d.,+\-−]/g, "")) ? "numero_non_collegato" : "numero_fuori", `numero grande senza osservazione: ${n.valore}`);
   }
   // 2. fatto
   const F = I.fatto || {}, ff = F.fonti || (F.fonte ? [F.fonte] : []);
@@ -90,7 +93,7 @@ export function valutaInsight(T, d, I, oss, riservati, oggi) {
     const pan = new Map();
     for (const v of G.voci) {
       if (v.calcolato && !v.conto) add("calcolo_senza_conto", `valore calcolato del grafico senza il conto: ${v.etichetta || v.testo}`);
-      else if (!v.osservazione && !v.calcolato) add(dove.has(norm(v.valore)) ? "voce_non_collegata" : "numero_fuori", `valore del grafico ${dove.has(norm(v.valore)) ? "non collegato a un'osservazione" : "che non esiste nel registro"}: ${v.etichetta || ""} ${v.testo || v.valore}`.trim());
+      else if (!v.osservazione && !v.calcolato) { const ok = v.valore != null && trova(dove, String(v.valore)); add(ok ? "voce_non_collegata" : "numero_fuori", `valore del grafico ${ok ? "non collegato a un'osservazione" : "che non esiste nel registro"}: ${v.etichetta || ""} ${v.testo != null ? v.testo : (v.valore != null ? v.valore : "senza valore")}`.trim()); }
       const o = v.osservazione && oss.get(v.osservazione);
       if (o) { const p = v.pannello || ""; if (!pan.has(p)) pan.set(p, new Set()); pan.get(p).add(o.popolazione || ""); }
     }
@@ -189,7 +192,7 @@ export async function controllaTesi(env, T, nowIso, chiave) {
 
 /* Ogni giorno, per TUTTE le chiavi (anche quelle che nessuno ha salvato): aggiorna solo il registro dei blocchi. */
 export async function pubblicabilitaGiorno(env, oggiRoma, kvGet, kvSet) {
-  const k = "pubbl_giorno"; if ((await kvGet(env, k)) === oggiRoma) return;
+  const k = "pubbl_giorno", tag = oggiRoma + "|" + REGOLE; if ((await kvGet(env, k)) === tag) return; /* gira di nuovo anche lo stesso giorno se cambiano le regole */
   const r = await env.DB.prepare("SELECT key, data FROM rdocs WHERE type='ai_tesi'").all();
   const now = new Date().toISOString();
   for (const x of r.results || []) {
@@ -199,5 +202,5 @@ export async function pubblicabilitaGiorno(env, oggiRoma, kvGet, kvSet) {
     const reg = registroBlocchi(p ? JSON.parse(p.data) : null, x.key, T, ris, now.slice(0, 10));
     await env.DB.prepare("INSERT INTO rdocs (type,key,version,hash,data,updated_at) VALUES ('ai_blocchi',?1,1,'',?2,?3) ON CONFLICT(type,key) DO UPDATE SET version=version+1, data=?2, updated_at=?3").bind(x.key, JSON.stringify(reg), now).run();
   }
-  await kvSet(env, k, oggiRoma);
+  await kvSet(env, k, tag);
 }
