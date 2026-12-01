@@ -23,6 +23,7 @@ La chiave è un INSIGHT: un fatto, un modello noto che spiega perché succede, c
 
 ## PUBBLICABILITÀ E REGISTRO DEI BLOCCHI (dal 1/12/2026, regole v2)
 (v2.4) Una osservazione di fonte di classe E dà il giallo «fonte da sostituire»: non si blocca, si sostituisce con una fonte ammessa al primo giro utile.
+ESITI DELLE VERIFICHE (v2.5): quando arriva la data di verifica, leggi l'uscita indicata e aggiungi a verifica.esiti un elemento {data, esito, dato, fonte {nome, url, aperta}, nota}. esito è sempre una di tre parole: «confermata» (il dato va nel verso della lettura e supera la soglia), «smentita» (scatta la smentita), «non decisiva» (dato uscito ma sotto soglia, o uscita rinviata). Mai cancellare un esito; se la lettura cambia per l'esito, scrivilo in «cambiato». Poi fissa la verifica successiva (nuova data dal calendario). Una verifica passata senza esito è un giallo «verifica scaduta».
 STORICO E FOTOGRAFIE: ogni lunedì il Worker salva ai_fotografie/AAAA-Www e il primo del mese ai_fotografie/AAAA-MM (risposte, fiducia, pesi, gradi, numeri di ogni lettura; la mensile elenca i cambi rispetto al mese prima). Non si riscrivono. Per questo «cambiato», rrevisions e il registro dei blocchi non si tagliano mai, e gli orari scritti sono sempre l'ora vera.
 Obiettivo: ogni lettura deve poter uscire dal sito privato. Lo stato è PRIVATO (solo per Francesco: il modo pubblico non lo mostra mai).
 Il Worker (worker/ai-pubblicabile.js) controlla ogni lettura a ogni salvataggio di `ai_tesi` e una volta al giorno per TUTTE le chiavi, e scrive:
