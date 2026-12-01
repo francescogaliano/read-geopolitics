@@ -20,19 +20,22 @@ La chiave è un INSIGHT: un fatto, un modello noto che spiega perché succede, c
 6. "cambiato": se la lettura cambia rispetto alla volta prima, scrivi cosa dicevi e perché è cambiato. Mai cancellare senza dirlo.
 7. "freschezza": ultimo dato e prossimi dati attesi (dal calendario).
 
-## PUBBLICABILITÀ (dal 1/12/2026)
-Una lettura può uscire dal sito privato (post, documento per terzi) solo se il campo "pubblicabile" dice sì. Il campo lo scrive il Worker a ogni salvataggio di `ai_tesi` (worker/ai-pubblicabile.js): {si, blocchi [elenco], controllato (data), regole "v1"}. Non scriverlo a mano e non toglierlo: se lo copi nella lista "dinamiche" va bene, il Worker lo ricalcola.
-Le dieci condizioni (ognuna che manca diventa un blocco):
-1. Ogni numero nel testo (titolo, fatto, numeri, per_domanda, cosa_vuol_dire, aspettati, se_compri, se_vendi, smentita, risposta_bilancia) esiste nelle osservazioni collegate: "osservazioni" [id] sulla lettura, "osservazione" su ogni numero grande e su ogni voce del grafico. Un numero non registrato si registra prima (registro.md) o si toglie.
-2. Il fatto ha la fonte originale con link e data di apertura: "fatto": {data, testo, fonte {nome, url, aperta}, fonti [..] se sono più di una}. "aperta" = il giorno in cui hai aperto davvero la pagina.
-3. Le osservazioni usate hanno "fonte.originale": true (aperta sul documento originale) oppure "fonte_originale" {nome, url, aperta}. Una fonte letta di seconda mano si usa solo se dichiarata nella lettura in "seconde_mani" [id] e detta nella «fiducia». Un'osservazione con "non_pubblicabile": true blocca sempre.
-4. Il grafico dichiara "popolazione" (una sola) e ogni voce ha la sua "osservazione". Popolazioni diverse vanno in pannelli separati: "pannello" su ogni voce, una popolazione per pannello.
-5. Un valore calcolato da noi (somma, differenza, 100 − x, rapporto) si scrive con "calcolato": true e "conto" (il conto per esteso) sul numero o sulla voce, e nel testo «calcolato da noi».
-6. "verifica": {data, uscita, url, soglia, nota}: la data è un'uscita del calendario della dinamica (stesso mese di una "prossima_uscita"); la smentita non si riscrive, la data si aggiunge con la nota del perché.
-7. "da_riscrivere" non è true.
-8. Se la bilancia è in equilibrio (peso tra 40 e 60) o dice «prove insufficienti», la lettura ha "risposta_bilancia": una o due frasi che spiegano perché la risposta è netta (di solito: la risposta descrive l'oggi, la bilancia il domani).
-9. Nessun nome di cliente (ai_clienti) né i nomi in `ai_config/riservati` compare nella lettura. Le previsioni che li riguardano restano private ("pubblicabile": false sulla previsione).
-10. L'ultimo dato (data del fatto o uscita più recente delle fonti usate) non ha più di 90 giorni.
+## PUBBLICABILITÀ E REGISTRO DEI BLOCCHI (dal 1/12/2026, regole v2)
+Obiettivo: ogni lettura deve poter uscire dal sito privato. Lo stato è PRIVATO (solo per Francesco: il modo pubblico non lo mostra mai).
+Il Worker (worker/ai-pubblicabile.js) controlla ogni lettura a ogni salvataggio di `ai_tesi` e una volta al giorno per TUTTE le chiavi, e scrive:
+- su ogni insight "pubblicabile" = {grado A|B|C, rossi, gialli, numeri_verificati {si, su}, note_lettore [..], blocchi [{codice, gravita, testo}], controllato, regole}. Non scriverlo a mano;
+- il REGISTRO DEI BLOCCHI `ai_blocchi/<chiave>`: per ogni lettura i blocchi aperti (con «dal») e quelli risolti (con «risolto»), lo storico dei gradi. È la lista da cui partono i fix. Non si modifica a mano.
+GRADI: A = pubblicabile; B = pubblicabile con note (le "note_lettore" vanno nel testo esportato); C = solo uso interno.
+GRAVITÀ:
+- ROSSO (fa C): nome riservato (ai_clienti, ai_config/riservati); numero nel testo o nel grafico che non esiste nel registro; osservazione inesistente o segnata "non_pubblicabile"; grafico che mescola popolazioni nello stesso pannello; valore calcolato senza "conto".
+- GIALLO (fa B): numero presente nel registro ma non collegato alla lettura; fatto senza link o senza "aperta"; osservazione non verificata sull'originale; grafico senza "popolazione"; smentita senza "verifica" datata sul calendario o con data passata; "da_riscrivere"; bilancia in equilibrio (peso 40-60 o «prove insufficienti») senza "risposta_bilancia".
+- GRIGIO (avviso): ultimo dato oltre 90 giorni; fonte di seconda mano dichiarata in "seconde_mani".
+CAMPI CHE TOLGONO I BLOCCHI: "osservazioni" [id] sulla lettura e "osservazione" su ogni numero grande e ogni voce del grafico; "fatto": {data, testo, fonte {nome, url, aperta}, fonti [..]}; nelle osservazioni "fonte.originale": true o "fonte_originale" {nome, url, aperta}; "grafico.popolazione" e "pannello" sulle voci se le popolazioni sono diverse; "calcolato": true + "conto"; "verifica" {data, uscita, url, soglia, nota} (la smentita non si riscrive); "risposta_bilancia"; "seconde_mani" [id] se una fonte resta di seconda mano.
+REGOLE DI LAVORO:
+1. Cancello solo sui ROSSI: una lettura nuova o cambiata che esce con un rosso non si salva; resta la versione precedente e il blocco va nel resoconto. Gialli e grigi non fermano mai.
+2. Prima di ogni lavoro su una chiave leggi `ai_blocchi/<chiave>`: i fix partono da lì (prima i rossi, poi i gialli più vecchi per «dal»).
+3. Ripasso del lunedì: per ogni chiave, togli tutti i rossi e almeno due gialli per lettura; nessuna chiave resta indietro (le chiavi in C hanno la precedenza).
+4. Nel resoconto di ogni giro: «Letture: A x · B y · C z» (somma dei "riepilogo" di ai_blocchi) e i blocchi nuovi o risolti dal giro precedente.
 
 ## L'ANALISTA CRITICO (obbligatorio prima di salvare una lettura nuova o cambiata)
 Lancia un subagente (strumento Agent) con questo compito, passandogli la bozza della lettura e le osservazioni del registro che usa:
@@ -48,6 +51,6 @@ Poi FAI le ricerche che indica (budget: 10 ricerche, 8 pagine), registra i numer
    d) se non c'è niente: "controllata" = {data: oggi, esito: «nessun fatto nuovo»}. Una riga sola, ma si scrive sempre: così si vede che la chiave è stata guardata.
    L'analista gira solo nel caso c). Budget del controllo: al massimo 2 ricerche per chiave, più quelle dell'analista quando serve.
 2. GIRI DEL POMERIGGIO (15:22 e 19:22): se un fatto nuovo cambia il senso di una lettura, fai il punto 1c su quella chiave. Altrimenti niente letture.
-3. RIPASSO DEL LUNEDÌ (routine «dinamiche»): dopo i pesi, per ogni lettura non riscritta negli ultimi 7 giorni, giro completo con l'analista critico; poi togli i blocchi di "pubblicabile" che si possono togliere (link, osservazioni, verifica datata, risposta_bilancia); per le letture "da_riscrivere" (dinamica tolta o rifondata), riscrivila sulla dinamica nuova o annota perché resta archiviata.
+3. RIPASSO DEL LUNEDÌ (routine «dinamiche»): dopo i pesi, per ogni lettura non riscritta negli ultimi 7 giorni, giro completo con l'analista critico; poi lavora sul registro dei blocchi (vedi PUBBLICABILITÀ, regola 3); per le letture "da_riscrivere" (dinamica tolta o rifondata), riscrivila sulla dinamica nuova o annota perché resta archiviata.
 4. CHIAVI SENZA LETTURE: finché ne resta una, scrivila nel ripasso del lunedì o nel giro delle 11:22, una chiave per giro, partendo dalle dinamiche e dal registro.
 5. Scrivi sempre con get + update --if-version e riscrivi la lista "dinamiche" intera COSÌ COM'È, con "insight" dentro: mai ricostruire una dinamica senza copiarne la lettura.
