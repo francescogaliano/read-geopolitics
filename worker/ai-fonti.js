@@ -1,14 +1,14 @@
 /* Intelligenza artificiale (sezione privata del pannello, dal 21/11/2026): elenco dei feed IA.
    Stesso lettore della rassegna (solo titoli, link e ora; nessun testo degli articoli), tabella separata ai_voci.
    Campi: id, nome, gruppo, lingua, urls (provati in ordine; Google News → Bing News se Google rifiuta).
-   Gruppi: laboratori · fornitori · ricerca · rapporti · aziende · regole · testate · italia · capitali · settori · societa.
+   Gruppi: laboratori · fornitori · ricerca · rapporti · aziende · regole · sicurezza · testate · italia · capitali · settori · societa.
    Nessun nome di cliente qui: il repository è pubblico. */
 const g = (q, l = "en") => "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:3d") + (l === "it" ? "&hl=it&gl=IT&ceid=IT:it" : "&hl=en-US&gl=US&ceid=US:en");
 const F = (id, nome, gruppo, lingua, ...urls) => ({ id, nome, gruppo, lingua, urls });
 /* rapporti (dal 30/11/2026): escono di rado, quindi finestra di 14 giorni invece di 3 */
 const r = (q, l = "en") => "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:14d") + (l === "it" ? "&hl=it&gl=IT&ceid=IT:it" : "&hl=en-US&gl=US&ceid=US:en");
 
-export const AI_GRUPPI = { laboratori: "Laboratori", fornitori: "Fornitori e chip", ricerca: "Ricerca e misure", rapporti: "Rapporti e analisti", aziende: "IA nelle aziende", regole: "Regole e governi", testate: "Testate tech", italia: "Italia", capitali: "Capitali", settori: "Settori", societa: "Lavoro e società" };
+export const AI_GRUPPI = { laboratori: "Laboratori", fornitori: "Fornitori e chip", ricerca: "Ricerca e misure", rapporti: "Rapporti e analisti", aziende: "IA nelle aziende", regole: "Regole e governi", sicurezza: "Sicurezza, crittografia e scoperte", testate: "Testate tech", italia: "Italia", capitali: "Capitali", settori: "Settori", societa: "Lavoro e società" };
 
 export const AI_FONTI = [
   // laboratori
@@ -66,6 +66,16 @@ export const AI_FONTI = [
   F("cina-ai", "Cina · regole IA", "regole", "en", g("China AI regulation OR CAC generative AI")),
   F("garante", "Garante privacy · IA", "regole", "it", g("site:garanteprivacy.it intelligenza artificiale", "it")),
   F("acn-agid", "ACN e AgID", "regole", "it", g("ACN OR AgID intelligenza artificiale", "it")),
+  // sicurezza, crittografia e scoperte (dal 01/12/2026): mancavano, e la notizia sulla crittografia è passata quasi inosservata
+  F("crittografia-ia", "IA e crittografia", "sicurezza", "en", g("AI cryptography OR cryptanalysis OR \"post-quantum\" OR RSA OR encryption break")),
+  F("cyber-ia", "Attacchi informatici con l'IA", "sicurezza", "en", g("AI-enabled cyberattack OR \"AI-powered\" hack government OR breach")),
+  F("scoperte-ia", "Scoperte fatte dai modelli (matematica, scienza)", "sicurezza", "en", g("AI proof OR theorem OR conjecture Lean OpenAI OR Anthropic OR DeepMind OR Gemini")),
+  F("stabilita-fin", "Banche centrali, stabilità finanziaria e IA", "sicurezza", "en", g("\"Bank of England\" OR ECB OR BIS OR FSB \"financial stability\" AI OR cyber OR encryption")),
+  F("enti-cyber", "Agenzie di sicurezza (NIST, CISA, NCSC, BSI, ENISA)", "sicurezza", "en", g("NIST OR CISA OR NCSC OR BSI OR ENISA AI OR \"post-quantum\"")),
+  F("schneier", "Schneier on Security", "sicurezza", "en", "https://www.schneier.com/feed/atom/"),
+  F("green", "Matthew Green · Cryptography Engineering", "sicurezza", "en", "https://blog.cryptographyengineering.com/feed/"),
+  F("aaronson", "Scott Aaronson · Shtetl-Optimized", "sicurezza", "en", "https://scottaaronson.blog/?feed=rss2"),
+  F("cybersecurity360", "Cyber Security 360", "sicurezza", "it", "https://www.cybersecurity360.it/feed/"),
   // testate tech
   F("techcrunch", "TechCrunch · IA", "testate", "en", "https://techcrunch.com/category/artificial-intelligence/feed/"),
   F("verge", "The Verge · IA", "testate", "en", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"),
