@@ -22,6 +22,8 @@ La chiave è un INSIGHT: un fatto, un modello noto che spiega perché succede, c
 7. "freschezza": ultimo dato e prossimi dati attesi (dal calendario).
 
 ## PUBBLICABILITÀ E REGISTRO DEI BLOCCHI (dal 1/12/2026, regole v2)
+(v2.4) Una osservazione di fonte di classe E dà il giallo «fonte da sostituire»: non si blocca, si sostituisce con una fonte ammessa al primo giro utile.
+STORICO E FOTOGRAFIE: ogni lunedì il Worker salva ai_fotografie/AAAA-Www e il primo del mese ai_fotografie/AAAA-MM (risposte, fiducia, pesi, gradi, numeri di ogni lettura; la mensile elenca i cambi rispetto al mese prima). Non si riscrivono. Per questo «cambiato», rrevisions e il registro dei blocchi non si tagliano mai, e gli orari scritti sono sempre l'ora vera.
 Obiettivo: ogni lettura deve poter uscire dal sito privato. Lo stato è PRIVATO (solo per Francesco: il modo pubblico non lo mostra mai).
 Il Worker (worker/ai-pubblicabile.js) controlla ogni lettura a ogni salvataggio di `ai_tesi` e una volta al giorno per TUTTE le chiavi, e scrive:
 - su ogni insight "pubblicabile" = {grado A|B|C, rossi, gialli, numeri_verificati {si, su}, note_lettore [..], blocchi [{codice, gravita, testo}], controllato, regole}. Non scriverlo a mano;
