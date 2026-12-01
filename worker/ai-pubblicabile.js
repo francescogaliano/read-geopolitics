@@ -11,7 +11,7 @@
    Tutto è privato: il modo pubblico del sito non mostra mai questi campi (soloPubblico in ai.js).
    I nomi riservati non stanno qui: vengono da ai_clienti e da ai_config/riservati. */
 
-export const REGOLE = "v2.3";
+export const REGOLE = "v2.3.1";
 export const SOGLIA_GIORNI = 90;
 
 const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
@@ -36,8 +36,8 @@ const GRAV = { // codice -> [gravità, nota per il lettore quando è giallo]
 const TESTI = ["titolo", "per_domanda", "cosa_vuol_dire", "aspettati", "se_compri", "se_vendi", "trappola", "risposta_bilancia"];
 const RE_NUM = /[+\-−]?\d+(?:[.,]\d+)?(?=\s?(?:%|‰|punti\b|pt\b|pb\b|bp\b|mld|miliard|milion|\$|€|x\b|volte\b))/gi;
 const RE_TUTTI = /\d+(?:[.,]\d+)?/g;
-const norm = (s) => { let x = String(s).replace("−", "-").replace(/^[+\-]/, ""); if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ""); const v = parseFloat(x.replace(",", ".")); return isNaN(v) ? null : Math.abs(v); };
-const dec = (s) => { const m = String(s).match(/[.,](\d+)$/); return m && !/^\D?\d{1,3}(\.\d{3})+$/.test(String(s)) ? m[1].length : 0; };
+const norm = (s) => { if (typeof s === "number") return isFinite(s) ? Math.abs(s) : null; let x = String(s).replace("−", "-").replace(/^[+\-]/, ""); if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ""); const v = parseFloat(x.replace(",", ".")); return isNaN(v) ? null : Math.abs(v); };
+const dec = (s) => { if (typeof s === "number") { const m = String(s).match(/\.(\d+)$/); return m ? m[1].length : 0; } const m = String(s).match(/[.,](\d+)$/); return m && !/^\D?\d{1,3}(\.\d{3})+$/.test(String(s)) ? m[1].length : 0; };
 /* un numero del testo corrisponde a uno del registro se è uguale dopo l'arrotondamento alla precisione del testo (41 ↔ 41,3; 69 ↔ 68,6) */
 const trova = (dove, x) => { const t = norm(x), d = dec(x); if (t == null) return null; if (dove.has(t)) return dove.get(t); let best = null; for (const [v, p] of dove) if (v != null && Math.abs(Math.round(v * 10 ** d) / 10 ** d - t) < 1e-9) { if (!best || (p.collegato && !best.collegato) || (p.verificato && !best.verificato)) best = p; } return best; };
 const giorno = (s) => { const m = String(s || "").match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/); return m ? Date.parse(`${m[1]}-${m[2]}-${m[3] || "01"}T12:00:00Z`) : NaN; };
@@ -98,7 +98,7 @@ export function valutaInsight(T, d, I, oss, riservati, oggi) {
     const pan = new Map();
     for (const v of G.voci) {
       if (v.calcolato && !v.conto) add("calcolo_senza_conto", `valore calcolato del grafico senza il conto: ${v.etichetta || v.testo}`);
-      else if (!v.osservazione && !v.calcolato) { const ok = v.valore != null && trova(dove, String(v.valore)); add(ok ? "voce_non_collegata" : "numero_fuori", `valore del grafico ${ok ? "non collegato a un'osservazione" : "che non esiste nel registro"}: ${v.etichetta || ""} ${v.testo != null ? v.testo : (v.valore != null ? v.valore : "senza valore")}`.trim()); }
+      else if (!v.osservazione && !v.calcolato) { const ok = v.valore != null && trova(dove, typeof v.valore === "number" ? v.valore : String(v.valore)); add(ok ? "voce_non_collegata" : "numero_fuori", `valore del grafico ${ok ? "non collegato a un'osservazione" : "che non esiste nel registro"}: ${v.etichetta || ""} ${v.testo != null ? v.testo : (v.valore != null ? v.valore : "senza valore")}`.trim()); }
       const o = v.osservazione && oss.get(v.osservazione);
       if (o) { const p = v.pannello || ""; if (!pan.has(p)) pan.set(p, new Set()); pan.get(p).add(o.popolazione || ""); }
     }
