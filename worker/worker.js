@@ -8,6 +8,7 @@ import SPIEGATI_HTML from "./spiegati.html";
 import INV_HTML from "./inv.html";
 import PUB_HTML from "./chiavi-pub.html";
 import { PUB_KV, PUB_TOKEN_KV } from "./chiavi-pub.js";
+import { controllaTesi } from "./ai-pubblicabile.js";
 import { pubAggiorna } from "./inv.js";
 import RS_HTML from "./rassegna.html";
 import GEO_JSON from "../public/geo.json";
@@ -257,6 +258,8 @@ async function dbPlan(env, w, cur, site, now) {
     if (n > 1 && !w.replace_all) throw dbErr(422, "old_not_unique", "old_str compare " + n + " volte in " + f + " (allarga il testo o usa replace_all)");
     obj[f] = w.replace_all ? obj[f].split(o).join(nw) : obj[f].replace(o, () => nw);
   } else throw dbErr(422, "bad_op", "op: set, create, update, delete o str_replace");
+  let pubbl = null; /* controllo di pubblicabilità delle letture IA, a ogni salvataggio (non blocca mai) */
+  if (type === "ai_tesi") { try { pubbl = await controllaTesi(env, obj, now); } catch (e) { pubbl = [{ errore: String(e && e.message || e) }]; } }
   const text = JSON.stringify(obj);
   if (text.length > 1000000) throw dbErr(413, "too_large", type + "/" + key + ": massimo 1.000.000 caratteri");
   const hash = await sha256(text);
@@ -269,6 +272,7 @@ async function dbPlan(env, w, cur, site, now) {
       env.DB.prepare("INSERT OR REPLACE INTO rrevisions (type,key,version,data,created_at) VALUES (?1,?2,?3,?4,?5)").bind(type, key, version, text, now));
     res = { collection: type, doc_id: key, status: cur ? "updated" : "created", version };
   }
+  if (pubbl) res.pubblicabile = pubbl.map((x) => x.errore ? "errore: " + x.errore : x.si ? "sì" : "no (" + x.blocchi.length + ")");
   // il sito: stessa scrittura di putDoc, solo se la versione pubblica è cambiata
   const pub = dbPublic(type, obj);
   if (pub) {
