@@ -338,6 +338,10 @@ function fileCommons(u) {
   return m ? m[1].replace(/_/g, " ").trim().slice(0, 240) : null;
 }
 /* una raccolta come stringa JSON pronta ("[...]"), costruita dal database: il Worker non la legge */
+/* modo pubblico: dalle chiavi escono solo i testi; mai lo stato di pubblicabilità (privato, solo per Francesco) né le previsioni interne */
+function soloPubblico(j) {
+  try { return JSON.stringify(JSON.parse(j).map((t) => { if (t && t.lettura) delete t.lettura.previsioni; for (const d of (t && t.dinamiche) || []) if (d && d.insight) delete d.insight.pubblicabile; return t; })); } catch (e) { return "[]"; }
+}
 async function raw(env, type, lim = 400, order = "key DESC", expr = "json_set(data,'$.id',key,'$._agg',updated_at)") {
   const r = await env.DB.prepare(`SELECT '[' || coalesce(group_concat(o, ','), '') || ']' AS j FROM (SELECT ${expr} AS o FROM rdocs WHERE type=?1 ORDER BY ${order} LIMIT ?2)`).bind(type, lim).first();
   return (r && r.j) || "[]";
@@ -374,7 +378,7 @@ export async function aiPanelApi(env, b, h) {
     const cut30 = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10);
     const NIENTE = Promise.resolve("[]");
     const [tesi, adozione, approf, casi, attori, confronti, filoni, agenda, glossario, clienti, temi, prezzi, meccanismi, mappa, temiStorie, persone, trend, registro, copertura, controllo, menzioni, misure, osservazioni] = await Promise.all([
-      raw(env, "ai_tesi", 60, ORD), raw(env, "ai_adozione", 40), raw(env, "ai_approf", 80, "key DESC", "json_set(json_remove(data,'$.sezioni'),'$.id',key,'$._agg',updated_at,'$.n_sezioni',coalesce(json_array_length(data,'$.sezioni'),0))"),
+      raw(env, "ai_tesi", 60, ORD).then((j) => (pub ? soloPubblico(j) : j)), raw(env, "ai_adozione", 40), raw(env, "ai_approf", 80, "key DESC", "json_set(json_remove(data,'$.sezioni'),'$.id',key,'$._agg',updated_at,'$.n_sezioni',coalesce(json_array_length(data,'$.sezioni'),0))"),
       raw(env, "ai_casi", 600, "key DESC", "json_object('id',key,'chi',data->>'$.chi','settore',data->>'$.settore','settore_norm',data->>'$.settore_norm','paese',data->>'$.paese','area',data->>'$.area','tecnologia',data->>'$.tecnologia','modello',data->>'$.modello','cloud',data->>'$.cloud','deploy',data->>'$.deploy','partner',data->>'$.partner','stadio',data->>'$.stadio','cosa',data->>'$.cosa','dato',data->>'$.dato','misura',data->>'$.misura','data',data->>'$.data','iso',data->>'$.iso','chi_lo_dice',data->'$.chi_lo_dice','fonte',data->'$.fonte')"),
       raw(env, "ai_attori", 40, ORD), raw(env, "ai_confronti", 20, ORD), raw(env, "ai_filoni", 300, "coalesce(data->>'$.aggiornato', updated_at) DESC"),
       raw(env, "ai_agenda", 400, "coalesce(data->>'$.data', '9999'), key"),
