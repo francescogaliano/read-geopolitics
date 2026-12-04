@@ -1,14 +1,14 @@
 /* Intelligenza artificiale (sezione privata del pannello, dal 21/11/2026): elenco dei feed IA.
    Stesso lettore della rassegna (solo titoli, link e ora; nessun testo degli articoli), tabella separata ai_voci.
    Campi: id, nome, gruppo, lingua, urls (provati in ordine; Google News → Bing News se Google rifiuta).
-   Gruppi: laboratori · fornitori · ricerca · rapporti · aziende · regole · sicurezza · testate · italia · capitali · settori · societa.
+   Gruppi: laboratori · fornitori · ricerca · rapporti · aziende · regole · sicurezza · testate · italia · capitali · settori · societa · frontiera.
    Nessun nome di cliente qui: il repository è pubblico. */
 const g = (q, l = "en") => "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:3d") + (l === "it" ? "&hl=it&gl=IT&ceid=IT:it" : "&hl=en-US&gl=US&ceid=US:en");
 const F = (id, nome, gruppo, lingua, ...urls) => ({ id, nome, gruppo, lingua, urls });
 /* rapporti (dal 30/11/2026): escono di rado, quindi finestra di 14 giorni invece di 3 */
 const r = (q, l = "en") => "https://news.google.com/rss/search?q=" + encodeURIComponent(q + " when:14d") + (l === "it" ? "&hl=it&gl=IT&ceid=IT:it" : "&hl=en-US&gl=US&ceid=US:en");
 
-export const AI_GRUPPI = { laboratori: "Laboratori", fornitori: "Fornitori e chip", ricerca: "Ricerca e misure", rapporti: "Rapporti e analisti", aziende: "IA nelle aziende", regole: "Regole e governi", sicurezza: "Sicurezza, crittografia e scoperte", testate: "Testate tech", italia: "Italia", capitali: "Capitali", settori: "Settori", societa: "Lavoro e società" };
+export const AI_GRUPPI = { laboratori: "Laboratori", fornitori: "Fornitori e chip", ricerca: "Ricerca e misure", rapporti: "Rapporti e analisti", aziende: "IA nelle aziende", regole: "Regole e governi", sicurezza: "Sicurezza, crittografia e scoperte", testate: "Testate tech", italia: "Italia", capitali: "Capitali", settori: "Settori", societa: "Lavoro e società", frontiera: "Frontiera: scienza e mondo fisico" };
 
 export const AI_FONTI = [
   // laboratori
@@ -73,7 +73,7 @@ export const AI_FONTI = [
   // sicurezza, crittografia e scoperte (dal 01/12/2026): mancavano, e la notizia sulla crittografia è passata quasi inosservata
   F("crittografia-ia", "IA e crittografia", "sicurezza", "en", g("AI cryptography OR cryptanalysis OR \"post-quantum\" OR RSA OR encryption break")),
   F("cyber-ia", "Attacchi informatici con l'IA", "sicurezza", "en", g("AI-enabled cyberattack OR \"AI-powered\" hack government OR breach")),
-  F("scoperte-ia", "Scoperte fatte dai modelli (matematica, scienza)", "sicurezza", "en", g("AI proof OR theorem OR conjecture Lean OpenAI OR Anthropic OR DeepMind OR Gemini")),
+  F("scoperte-ia", "Scoperte fatte dai modelli (matematica, scienza)", "frontiera", "en", g("AI proof OR theorem OR conjecture Lean OpenAI OR Anthropic OR DeepMind OR Gemini")),
   F("stabilita-fin", "Banche centrali, stabilità finanziaria e IA", "sicurezza", "en", g("\"Bank of England\" OR ECB OR BIS OR FSB \"financial stability\" AI OR cyber OR encryption")),
   F("enti-cyber", "Agenzie di sicurezza (NIST, CISA, NCSC, BSI, ENISA)", "sicurezza", "en", g("NIST OR CISA OR NCSC OR BSI OR ENISA AI OR \"post-quantum\"")),
   F("schneier", "Schneier on Security", "sicurezza", "en", "https://www.schneier.com/feed/atom/"),
@@ -116,4 +116,22 @@ export const AI_FONTI = [
   F("pew", "Pew Research · tecnologia", "societa", "en", "https://www.pewresearch.org/internet/feed/", g("site:pewresearch.org artificial intelligence")),
   F("oecd-ai", "OCSE · IA", "societa", "en", g("site:oecd.org artificial intelligence")),
   F("scuola-ia", "Scuola, famiglie e IA", "societa", "en", g("AI students OR teenagers OR parents chatbot")),
+  // frontiera (dal 04/12/2026): dove l'IA entra nella scienza e nel mondo fisico. Feed per concetto, non per singola notizia.
+  F("fr-materiali", "Materiali scoperti o progettati con l'IA", "frontiera", "en", g('"materials discovery" OR "new material" OR "crystal structure" AI OR "machine learning"')),
+  F("fr-laboratori", "Laboratori autonomi e scienziati IA", "frontiera", "en", g('"self-driving lab" OR "autonomous lab" OR "AI scientist" OR "AI co-scientist"')),
+  F("fr-matematica", "Matematica e IA", "frontiera", "en", g('mathematics AI OR "Erdős problem" OR "open problem" proof OR Lean formalized')),
+  F("fr-fisica", "Fisica, clima ed energia con l'IA", "frontiera", "en", g('AI physics discovery OR "fusion plasma" AI OR "weather model" AI OR "quantum" machine learning breakthrough')),
+  F("fr-biologia", "Biologia e farmaci con l'IA", "frontiera", "en", g('"protein design" OR "drug discovery" AI OR "AI-designed" drug OR antibody trial')),
+  F("fr-physical", "Physical AI e modelli per robot", "frontiera", "en", g('"physical AI" OR "embodied AI" OR "robot foundation model" OR "world model" robot')),
+  F("fr-umanoidi", "Robot umanoidi", "frontiera", "en", g('humanoid robot OR humanoids Unitree OR Figure OR "Tesla Optimus" OR UBTech')),
+  F("fr-difesa", "Difesa: robot, droni e IA", "frontiera", "en", g('military AI OR autonomous drones OR "humanoid" army OR PLA robots OR Pentagon AI')),
+  F("fr-spazio", "Spazio: materiali, robot e IA", "frontiera", "en", g('Mars OR lunar OR space AI OR robot OR "in-situ resource" OR bioplastic material')),
+  F("fr-cina", "Cina: scienza e robot", "frontiera", "en", g('site:scmp.com science China AI OR robot OR material')),
+  F("fr-quanta", "Quanta Magazine", "frontiera", "en", g("site:quantamagazine.org")),
+  F("fr-nature", "Nature · notizie su IA e scienza", "frontiera", "en", g("site:nature.com AI OR machine learning discovery")),
+  F("fr-robotreport", "The Robot Report", "frontiera", "en", g("site:therobotreport.com")),
+  F("fr-ieee", "IEEE Spectrum · robotica e IA", "frontiera", "en", g("site:spectrum.ieee.org robot OR AI")),
+  F("fr-chimica", "Chemistry World · IA", "frontiera", "en", g("site:chemistryworld.com AI OR machine learning")),
+  F("fr-arxiv-ro", "arXiv · robotica (cs.RO)", "frontiera", "en", "https://rss.arxiv.org/rss/cs.RO"),
+  F("fr-italia", "Frontiera · Italia", "frontiera", "it", g('robot umanoide OR "intelligenza artificiale" scoperta OR materiali OR IIT robot', "it")),
 ];
