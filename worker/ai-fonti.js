@@ -143,5 +143,9 @@ export const AI_FONTI = [
   F("fr-marte", "Marte, Luna e vita nello spazio", "frontiera", "en", g('Mars microbe OR bacteria OR regolith OR habitat OR "space biology" OR astrobiology')),
   F("fr-asia", "Giappone e Corea: robot e scienza", "frontiera", "en", g('Japan OR Korea OR KAIST OR RIKEN robot OR AI "first" OR breakthrough')),
   F("fr-startup", "Startup della scienza con l'IA", "frontiera", "en", g('"AI for science" OR "lab automation" startup raises OR launches OR unveils')),
+  F("fr-cambio-marcia", "Salti di scala grazie all'IA", "frontiera", "en", g('"from years to" OR "10x faster" OR "100x faster" OR "weeks instead of" OR "months instead of years" AI company OR startup')),
+  F("fr-biotech", "Biotech dell'IA: risultati", "frontiera", "en", g('AI biotech startup "first patient" OR "clinical data" OR milestone OR "candidate" -funding')),
+  F("fr-deeptech-eu", "Deep tech europea con l'IA", "frontiera", "en", g('Europe startup AI materials OR robotics OR fusion OR space OR chemistry breakthrough OR unveils')),
+  F("fr-startup-cina", "Startup cinesi: robot e scienza", "frontiera", "en", g('Chinese startup AI robot OR humanoid OR materials OR drug unveils OR "mass production"')),
   F("fr-italia", "Frontiera · Italia", "frontiera", "it", g('robot umanoide OR "intelligenza artificiale" scoperta OR materiali OR IIT robot', "it")),
 ];
