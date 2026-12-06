@@ -130,7 +130,7 @@ Regole:
 ## 6-bis. Ogni domenica: i BUCHI DELLA SETTIMANA
 Serve a sapere cosa ci è sfuggito, prima che lo scopra Francesco (nato dall'incidente SAP del 27/11/2026: nei feed alle 10:15, mai registrato).
 1. `python3 /tmp/rgdb.py ia-voci 168`: raggruppa i titoli per fatto e tieni i fatti ripresi da almeno 3 fonti diverse, più quelli che riguardano un protagonista, un cliente (ai_clienti) o un'azienda della filiera. Al massimo 25.
-2. Per ognuno cerca dove è entrato: edizioni della settimana (`list ai_oggi --order data --desc --limit 7`: letture e brevi), giri (`ai_agg/<giorno>`: fatti e scartati), tappe dei filoni, prove delle chiavi.
+2. Per ognuno cerca dove è entrato: edizioni della settimana (`list ai_oggi --order data --desc --limit 7`: letture e brevi), giri (`ai_agg/<giorno>`: fatti, smistati_mattino e scartati), tappe dei filoni, prove delle chiavi.
 3. Classifica: «entrato» (dove), «scartato con motivo» (dove), «PERSO» (in nessun posto).
 4. Per ogni PERSO: una voce nel registro, tipo «lezione», oggetto «copertura»: il fatto, le fonti, perché è sfuggito (nessuna chiave, nessun filone, orario, fonte assente dai feed, regola che l'ha escluso) e cosa cambiare. Se conta ancora, entra adesso: prova per una chiave, tappa di un filone, o candidato.
 5. Nel resoconto: quanti fatti grossi, quanti entrati, scartati, persi. Se i persi sono 3 o più, scrivilo in apertura del resoconto.
