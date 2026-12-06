@@ -19,6 +19,9 @@ export const AI_FONTI = [
   F("meta-ai", "Meta AI", "laboratori", "en", g("site:ai.meta.com/blog")),
   F("mistral", "Mistral AI", "laboratori", "en", g("site:mistral.ai/news")),
   F("deepseek", "DeepSeek, Qwen, Moonshot", "laboratori", "en", g("DeepSeek OR Qwen OR Moonshot Kimi model")),
+  F("mistral-stampa", "Mistral AI nella stampa", "laboratori", "en", g('"Mistral AI" OR "Arthur Mensch"')),
+  F("mistral-fr", "Mistral AI · stampa francese", "laboratori", "en", g('"Mistral AI" site:lesechos.fr OR site:lemonde.fr OR site:latribune.fr OR site:usine-digitale.fr')),
+  F("deepseek-stampa", "DeepSeek nella stampa", "laboratori", "en", g('DeepSeek model OR chips OR Huawei OR funding OR "Liang Wenfeng"')),
   F("xai", "xAI", "laboratori", "en", g("xAI Grok")),
   // fornitori e chip
   F("microsoft-ai", "Microsoft · IA", "fornitori", "en", "https://blogs.microsoft.com/ai/feed/"),
@@ -133,5 +136,12 @@ export const AI_FONTI = [
   F("fr-ieee", "IEEE Spectrum · robotica e IA", "frontiera", "en", g("site:spectrum.ieee.org robot OR AI")),
   F("fr-chimica", "Chemistry World · IA", "frontiera", "en", g("site:chemistryworld.com AI OR machine learning")),
   F("fr-arxiv-ro", "arXiv · robotica (cs.RO)", "frontiera", "en", "https://rss.arxiv.org/rss/cs.RO"),
+  F("fr-primati", "Primati: prima volta al mondo", "frontiera", "en", g('"world\'s first" OR "first ever" OR "for the first time" AI OR robot OR scientists')),
+  F("fr-newscientist", "New Scientist", "frontiera", "en", g("site:newscientist.com AI OR robot OR discovery")),
+  F("fr-science", "Science · notizie", "frontiera", "en", g("site:science.org AI OR robot OR discovery")),
+  F("fr-physorg", "Phys.org · scoperte", "frontiera", "en", g("site:phys.org AI OR machine learning OR robot")),
+  F("fr-marte", "Marte, Luna e vita nello spazio", "frontiera", "en", g('Mars microbe OR bacteria OR regolith OR habitat OR "space biology" OR astrobiology')),
+  F("fr-asia", "Giappone e Corea: robot e scienza", "frontiera", "en", g('Japan OR Korea OR KAIST OR RIKEN robot OR AI "first" OR breakthrough')),
+  F("fr-startup", "Startup della scienza con l'IA", "frontiera", "en", g('"AI for science" OR "lab automation" startup raises OR launches OR unveils')),
   F("fr-italia", "Frontiera · Italia", "frontiera", "it", g('robot umanoide OR "intelligenza artificiale" scoperta OR materiali OR IIT robot', "it")),
 ];
