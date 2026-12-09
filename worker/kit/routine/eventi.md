@@ -41,7 +41,18 @@ IL DOCUMENTO EVENTO (ev_eventi/<id>; id = slug-nome-anno, es. "ai-salon-202702")
  "citta", "livello": 1 Milano e hinterland | 2 Nord Italia | 3 Italia | 4 Europa e mondo, "luogo" (nome e indirizzo),
  "org", "community" (id in ev_community, se c'è), "sito", "iscrizione", "programma",
  "prezzo" (testo, con le categorie di biglietto), "scadenza": {"testo", "data": "AAAA-MM-GG"} (iscrizioni, early bird, call for speaker),
- "breve" (una o due frasi), "descrizione" (più lunga, facoltativa), "pubblico", "founder_investitori", "networking", "lingua",
+ "breve" (una o due frasi per la lista),
+ LA DESCRIZIONE (obbligatoria per ogni evento, è quello che Francesco legge per decidere):
+ "cos_e": 2-4 frasi: che cosa è l'evento, chi lo organizza, edizione, tema dell'anno. Solo fatti.
+ "formato": come funziona (palchi, demo, pitch, incontri B2B, masterclass, side event, durata).
+ "per_chi": chi c'è davvero in sala (non lo slogan dell'organizzatore: se lo deduci, dillo).
+ "programma": [["ora o giorno", "cosa succede"], …] dal programma ufficiale; "—" se l'ora non è indicata. Aggiornalo quando esce.
+ "numeri": [["cifra", "cosa misura e di quale anno"], …] solo cifre con fonte (partecipanti, investitori, startup, speaker, incontri).
+ "demo" o "speaker_annunciati": elenco con nome e organizzazione, quando pubblicato.
+ "preparati": 2-4 consigli pratici per Francesco (chi cercare, cosa leggere prima, quali sessioni). Sono consigli, non fatti: niente cifre o affermazioni sull'evento che non siano nelle altre sezioni.
+ "iscrizione_note": come funziona l'iscrizione (approvazione, capienza, profili richiesti).
+ Se un evento esistente non ha queste voci, completale in questo giro (prima i prossimi 60 giorni).
+ "descrizione" (facoltativa, più lunga), "pubblico", "founder_investitori", "networking", "lingua",
  "speaker_annunciati", "speaker" (se si può candidarsi come speaker e come),
  "verifica": Confermato | Annunciato, dettagli incompleti | Edizione futura non ancora annunciata | Da verificare | Rinviato | Cancellato | Concluso,
  "verificato_il": "<oggi>", "trovato_il": "<oggi>" (solo alla creazione), "origine": "ricerca",
