@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="it"><head>
+<title>Eventi ed ecosistema · privato</title>
+<style>
+:root{color-scheme:dark;--bg:#0B1118;--fg:#E8EDF2;--mut:#7F909E;--line:#1F2B35;--acc:#86B4EA;--up:#4CC9A6;--dn:#F0A04B;--amb:#E8A33D;--red:#EF6F62;--dim:#5A6B78;
+--c-ai:#86B4EA;--c-st:#4CC9A6;--c-vc:#E8A33D;--c-co:#E07FB0;--c-ri:#A796F5;--c-in:#9CCC65;--c-pe:#9AA8B4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+a{color:var(--acc)}
+.wrap{max-width:900px;margin:0 auto;padding:16px 16px 80px}
+.lab{font:500 10.5px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font:600 24px/1.2 Georgia,serif;margin:4px 0 2px}
+h2{font:600 18px/1.25 Georgia,serif;margin:26px 0 6px}
+.mut{color:var(--mut);font-size:13.5px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
+.tabs button,.sw button{all:unset;cursor:pointer;padding:10px 0;color:var(--mut);white-space:nowrap;border-bottom:2px solid transparent}
+.tabs button[aria-selected=true],.sw button[aria-selected=true]{color:var(--fg);border-color:var(--acc)}
+.tabs button:focus-visible,.sw button:focus-visible{outline:2px solid var(--acc)}
+.row{border-top:1px solid var(--line);padding:12px 0 12px 12px;border-left:3px solid var(--c,var(--line));cursor:pointer}
+.t{font-weight:600}
+.m{color:var(--mut);font-size:13.5px}
+.why{font-size:14px;margin-top:4px}
+.sc{float:right;text-align:right;margin-left:12px}
+.sc b{font:600 20px/1 Georgia,serif;display:block}
+.sc span{font-size:11px;color:var(--mut)}
+.prov{color:var(--dn)}
+.flag{font:500 10.5px/1.6 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;margin-right:8px}
+.f-isc{color:var(--up)}.f-ver{color:var(--dn)}.f-nu{color:var(--acc)}.f-x{color:var(--red)}.f-pr{color:var(--amb)}
+.alert{border-left:3px solid var(--red);padding:10px 12px;margin:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.alert.ok{border-left-color:var(--up)}
+.alert .t{color:var(--red)}.alert.ok .t{color:var(--up)}
+details{border-top:1px solid var(--line)}
+details>summary{list-style:none;cursor:pointer;padding:12px 0 12px 12px;border-left:3px solid var(--c,var(--line))}
+details>summary::-webkit-details-marker{display:none}
+.det{padding:4px 0 16px 15px;font-size:14px}
+dl{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;margin:8px 0}
+dt{color:var(--mut);font-size:13px}dd{margin:0;overflow-wrap:anywhere}
+.na{color:var(--dim);font-style:italic}
+.bars div{display:grid;grid-template-columns:210px 1fr 36px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.bars i{display:block;height:6px;background:var(--line);position:relative}
+.bars i>u{position:absolute;inset:0 auto 0 0;background:var(--acc)}
+.kno{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:8px 0}
+.kno b{font:500 10.5px/1.7 ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.opts{display:flex;flex-direction:column;margin:8px 0}
+.opts label{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:10px 0;min-height:44px;cursor:pointer}
+.opts label:last-child{border-bottom:1px solid var(--line)}
+input[type=radio],input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
+.fld{display:block;margin:10px 0}
+.fld span{display:block;font-size:12.5px;color:var(--mut)}
+.fld input,.fld select,.fld textarea,.fil select,.fil input{width:100%;background:transparent;color:var(--fg);border:0;border-bottom:1px solid var(--line);padding:9px 0;font:inherit;min-height:44px;border-radius:0}
+.fld textarea{min-height:70px;resize:vertical;border:1px solid var(--line);padding:8px}
+option{background:var(--bg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.btn{all:unset;cursor:pointer;display:block;text-align:center;padding:11px 0;min-height:22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--acc);margin:10px 0}
+.btn:focus-visible{outline:2px solid var(--acc)}
+.lnk{all:unset;cursor:pointer;color:var(--acc);margin-right:16px;display:inline-block;padding:8px 0}
+.msg{font-size:13px;color:var(--up);min-height:18px}.msg.err{color:var(--red)}
+.fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 18px;margin:8px 0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-left:1px solid var(--line);border-top:1px solid var(--line);margin-top:8px}
+.cal div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:86px;padding:4px;font-size:12px;min-width:0}
+.cal .h{min-height:0;color:var(--mut);font:500 10.5px/1.6 ui-monospace,monospace;text-transform:uppercase;text-align:center}
+.cal .today{outline:1px solid var(--acc);outline-offset:-1px}
+.cal .d{color:var(--mut)}
+.cal .ev{display:block;border-left:3px solid var(--c);padding:1px 4px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;cursor:pointer}
+.cal .ev.x{text-decoration:underline wavy var(--red);text-underline-offset:3px}
+.cal .ev.isc{font-weight:600}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.nav button{all:unset;cursor:pointer;color:var(--acc);padding:8px 12px;min-width:24px;text-align:center}
+.sw{display:flex;gap:18px;margin:10px 0 0}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--mut);margin:10px 0}
+.leg span{border-left:3px solid var(--c);padding-left:6px}
+.yr .mo{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:90px 1fr;gap:10px}
+.yr .it{border-left:3px solid var(--c);padding-left:8px;margin:3px 0;cursor:pointer}
+.wk .dy{border-top:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:90px 1fr;gap:10px}
+.sheet{position:fixed;inset:0;background:rgba(5,9,14,.85);z-index:50;display:none;overflow:auto}
+.sheet.on{display:block}
+.sheet .in{max-width:640px;margin:0 auto;background:var(--bg);min-height:100%;padding:16px 16px 60px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.x{all:unset;cursor:pointer;float:right;font-size:26px;line-height:1;color:var(--mut);padding:4px 8px}
+.v{display:none}.v.on{display:block}
+@media (max-width:640px){.cal div{min-height:54px;padding:2px}.cal .ev{font-size:0;height:6px;padding:0;margin-top:2px;background:var(--c)}dl{grid-template-columns:1fr}dt{margin-top:6px}.bars div{grid-template-columns:140px 1fr 30px}.two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.v.on{animation:f .15s ease-out}@keyframes f{from{opacity:.4}to{opacity:1}}}
+</style></head><body><div class="wrap">
+<div class="top"><div class="lab">Intelligenza artificiale · privato</div><a class="lab" id="torna" href="/" style="color:var(--acc)">← Sito IA</a></div>
+<h1>Eventi ed ecosistema</h1>
+<div class="lab" id="stato">Carico…</div>
+<div class="tabs" role="tablist">
+<button role="tab" aria-selected="true" data-v="ov">Panoramica</button>
+<button role="tab" aria-selected="false" data-v="ca">Calendario</button>
+<button role="tab" aria-selected="false" data-v="ex">Esplora</button>
+<button role="tab" aria-selected="false" data-v="co">Community</button>
+<button role="tab" aria-selected="false" data-v="pe">Il mio percorso</button>
+</div>
+<section class="v on" id="ov"></section><section class="v" id="ca"></section><section class="v" id="ex"></section><section class="v" id="co"></section><section class="v" id="pe"></section>
+</div>
+<div class="sheet" id="sh" role="dialog" aria-modal="true"><div class="in" id="shi"></div></div>
+<script>
+const API=location.pathname.startsWith("/ai/")?"/ai/api":"/api";
+document.getElementById("torna").href=location.pathname.startsWith("/ai/")?"/ai":"/";
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const url=u=>/^https?:\/\//.test(u||"")?esc(u):"";
+const CAT={ai:["IA","--c-ai"],st:["Startup","--c-st"],vc:["Venture capital","--c-vc"],co:["Community e networking","--c-co"],ri:["Ricerca","--c-ri"],in:["Innovazione","--c-in"],pe:["Impegno personale","--c-pe"]};
+const LIV={1:"Milano e hinterland",2:"Nord Italia",3:"Italia",4:"Europa e mondo"};
+const DIM={net:"Networking qualificato",fi:"Founder e investitori",coe:"Coerenza AI Economics & Strategy",for:"Valore formativo e strategico",log:"Accessibilità logistica e temporale",eco:"Convenienza economica"};
+const MIEI=["Interessato","Da iscriversi","Iscritto","Partecipazione confermata"];
+const MESI=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"],MESIL=["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"],GG=["dom","lun","mar","mer","gio","ven","sab"];
+let D=null,ALL=[],CONFL=[],VISTA="mese",MESE=null,FIL={liv:"",cat:"",pri:"",ora:"",st:"",prezzo:""},Q="",ORD="punteggio";
+const oggi=()=>{const n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")};
+function api(o){return fetch(API,{method:"POST",credentials:"same-origin",body:JSON.stringify(o)}).then(r=>{if(r.status===401){location.href=document.getElementById("torna").href;throw new Error("401")}return r.json()})}
+const dt=s=>new Date(s.length>10?s:s+"T00:00");
+const ini=e=>dt(e.dal),fine=e=>{if(e.al)return e.al.length>10?dt(e.al):new Date(dt(e.al).getTime()+864e5-6e4);return e.dal.length>10?new Date(dt(e.dal).getTime()+2*36e5):new Date(dt(e.dal).getTime()+864e5-6e4)};
+const hm=s=>s&&s.length>10?s.slice(11,16):"";
+const giorni=e=>Math.floor((dt(e.dal.slice(0,10))-dt(oggi()))/864e5);
+const finito=e=>fine(e)<new Date();
+function quando(e){const a=ini(e),b=e.al?dt(e.al):null;let t;if(b&&e.al.slice(0,10)!==e.dal.slice(0,10))t=(a.getMonth()===b.getMonth()?a.getDate():a.getDate()+" "+MESI[a.getMonth()])+"–"+b.getDate()+" "+MESI[b.getMonth()]+" "+b.getFullYear();else{t=GG[a.getDay()]+" "+a.getDate()+" "+MESI[a.getMonth()]+" "+a.getFullYear();t+=e.dal.length>10?", "+hm(e.dal)+(e.al&&e.al.length>10?"–"+hm(e.al):""):" (orario da confermare)"}return t+(e.tz&&e.tz!=="Europe/Rome"?" · ora locale "+e.tz.split("/")[1]:"")}
+const mio=e=>D.mio[e.id]||{};
+const stato=e=>mio(e).stato||(e.cat==="pe"?"Partecipazione confermata":"Da valutare");
+function score(e){if(!e.punteggi)return null;return Math.round(Object.keys(D.pesi).reduce((a,k)=>a+D.pesi[k]*(+e.punteggi[k]||0)/10,0))}
+const fascia=n=>n==null?"":n>=80?"Priorità molto alta":n>=65?"Consigliato":n>=50?"Interessante":"Secondario";
+const compat=e=>{const a=ini(e);return a.getDay()===0||a.getDay()===6||(e.dal.length>10&&a.getHours()>=18)};
+function calcola(){ALL=[...D.eventi.map(e=>({...e})),...D.impegni.map(e=>({...e,cat:"pe",privato:1}))].filter(e=>e.dal);
+ const rel=ALL.filter(e=>e.privato||MIEI.includes(stato(e)));CONFL=[];
+ rel.forEach((a,i)=>rel.slice(i+1).forEach(b=>{if(ini(a)<fine(b)&&ini(b)<fine(a)&&!finito(a)&&!finito(b))CONFL.push({a,b,auto:1})}));
+ ALL.forEach(a=>(mio(a).sovr||[]).forEach(s=>{const b=ALL.find(x=>x.id===s.con);if(b&&!CONFL.some(c=>(c.a===a&&c.b===b)||(c.a===b&&c.b===a)))CONFL.push({a,b,man:1})}))}
+const inConfl=e=>CONFL.some(c=>c.a===e||c.b===e);
+const notaSovr=(a,b)=>[...(mio(a).sovr||[]).filter(s=>s.con===b.id),...(mio(b).sovr||[]).filter(s=>s.con===a.id)].map(s=>s.nota).filter(Boolean);
+function flags(e){const st=stato(e),m=mio(e);let h="";if(st==="Iscritto"||st==="Partecipazione confermata")h+=`<span class="flag f-isc">${e.privato?"Impegno":st}</span>`;else if(st==="Partecipato")h+='<span class="flag f-isc">Partecipato</span>';else if(st!=="Da valutare")h+=`<span class="flag">${esc(st)}</span>`;
+ if(e.verifica&&!["Confermato","Aggiunto a mano"].includes(e.verifica)&&!e.privato)h+=`<span class="flag f-ver">${esc(e.verifica)}</span>`;if(e.origine==="manuale")h+='<span class="flag">A mano</span>';if(m.preferito)h+='<span class="flag f-pr">★ Preferito</span>';if(D.giro&&e.trovato_il&&e.trovato_il>=D.giro.precedente)h+='<span class="flag f-nu">Nuovo</span>';if(inConfl(e))h+='<span class="flag f-x">Sovrapposizione</span>';return h}
+function scBox(e){const n=score(e);return n==null||e.privato?"":`<div class="sc"><b class="${e.provvisorio?"prov":""}">${n}${e.provvisorio?"*":""}</b><span>${fascia(n)}</span></div>`}
+const riga=e=>`<div class="row" style="--c:var(${CAT[e.cat||"co"][1]})" data-id="${esc(e.id)}" tabindex="0">${scBox(e)}<div>${flags(e)}</div><div class="t">${esc(e.nome)}</div><div class="m">${quando(e)} · ${esc(e.citta||"")}${e.luogo?" · "+esc(e.luogo):""}</div>${e.breve?`<div class="why">${esc(e.breve)}</div>`:""}${mio(e).nota?`<div class="m">📝 ${esc(mio(e).nota.slice(0,140))}</div>`:""}</div>`;
+const na='<span class="na">non disponibile</span>';
+const visibili=()=>ALL.filter(e=>!mio(e).nascosto);
+function filtra(L){return L.filter(e=>{const n=score(e);if(FIL.liv&&String(e.livello||"")!==FIL.liv)return false;if(FIL.cat&&e.cat!==FIL.cat)return false;if(FIL.pri&&(n==null||n<+FIL.pri))return false;if(FIL.ora&&!compat(e))return false;if(FIL.st&&stato(e)!==FIL.st)return false;if(FIL.prezzo==="gratis"&&!/gratuit|free|0 €/i.test(e.prezzo||""))return false;if(Q){const t=(e.nome+" "+(e.citta||"")+" "+(e.org||"")+" "+(e.breve||"")).toLowerCase();if(!t.includes(Q.toLowerCase()))return false}return true})}
+/* ---------- panoramica ---------- */
+function ov(){const V=visibili().filter(e=>!finito(e)),pub=V.filter(e=>!e.privato);
+ const pross=V.filter(e=>["Iscritto","Partecipazione confermata"].includes(stato(e))&&!e.privato).sort((a,b)=>ini(a)-ini(b))[0];
+ const al=CONFL.filter(c=>!finito(c.a)&&!finito(c.b)).map(c=>{const n=notaSovr(c.a,c.b),g=ini(c.a);const da=new Date(Math.max(ini(c.a),ini(c.b))),a=new Date(Math.min(fine(c.a),fine(c.b)));const ore=c.a.dal.length>10&&c.b.dal.length>10?` Si toccano dalle ${da.toTimeString().slice(0,5)} alle ${a.toTimeString().slice(0,5)}.`:"";
+  return `<div class="alert ${n.length?"ok":""}"><div class="t">${n.length?"Sovrapposizione gestita":"Sovrapposizione"} · ${g.getDate()} ${MESI[g.getMonth()]}${c.man?" · segnata da te":""}</div><div>${esc(c.a.nome)} e ${esc(c.b.nome)}.${ore}${c.a.citta&&c.b.citta&&c.a.citta!==c.b.citta?` In città diverse (${esc(c.a.citta)}, ${esc(c.b.citta)}).`:""}</div>${n.map(x=>`<div class="m">📝 ${esc(x)}</div>`).join("")}<button class="lnk" data-sovr="${esc(c.a.id)}|${esc(c.b.id)}">${n.length?"Modifica nota":"Scrivi come la risolvi"}</button></div>`}).join("");
+ const ns=V.filter(e=>D.giro&&e.trovato_il&&e.trovato_il>=D.giro.precedente);
+ const sc=pub.filter(e=>e.scadenza).sort((a,b)=>(a.scadenza.data||"9").localeCompare(b.scadenza.data||"9"));
+ const comSeg=D.community.filter(c=>D.seguo[c.id]);const prC=pub.filter(e=>e.community&&comSeg.some(c=>c.id===e.community)).sort((a,b)=>ini(a)-ini(b)).slice(0,5);
+ $("#ov").innerHTML=al+
+ `<h2>Il prossimo a cui sei iscritto</h2>${pross?riga(pross):'<p class="m">Nessuno.</p>'}
+ <h2>Prossimi 7 giorni</h2>${pub.filter(e=>giorni(e)<=7).sort((a,b)=>(score(b)??0)-(score(a)??0)).map(riga).join("")||'<p class="m">Niente in programma.</p>'}
+ <h2>Prossimi 30 giorni</h2>${pub.filter(e=>giorni(e)>7&&giorni(e)<=30).sort((a,b)=>ini(a)-ini(b)).map(riga).join("")||'<p class="m">Niente in programma.</p>'}
+ <h2>Nuovi dall'ultimo aggiornamento</h2>${ns.map(riga).join("")||'<p class="m">Nessuno.</p>'}
+ <h2>Scadenze di iscrizione ed early bird</h2>${sc.map(e=>`<div class="row" style="--c:var(${CAT[e.cat][1]})" data-id="${esc(e.id)}"><div class="t">${esc(e.nome)}</div><div class="m">${esc(e.scadenza.testo)}${e.scadenza.data?" · entro "+esc(e.scadenza.data):""}</div></div>`).join("")||'<p class="m">Nessuna nota.</p>'}
+ <h2>Dalle community che segui</h2>${prC.map(riga).join("")||'<p class="m">Nessun appuntamento in calendario.</p>'}
+ <h2>Grandi conferenze dei prossimi 12 mesi</h2>${pub.filter(e=>e.al&&e.al.slice(0,10)!==e.dal.slice(0,10)&&giorni(e)<=366).sort((a,b)=>ini(a)-ini(b)).map(riga).join("")}`}
+/* ---------- calendario ---------- */
+function filtriHtml(){const o=(k,v,l)=>`<option value="${v}" ${FIL[k]===v?"selected":""}>${l}</option>`;
+ return `<div class="fil"><select data-f="liv" aria-label="Località">${o("liv","","Tutte le località")}${Object.entries(LIV).map(([k,v])=>o("liv",k,v)).join("")}</select><select data-f="cat" aria-label="Categoria">${o("cat","","Tutte le categorie")}${Object.entries(CAT).map(([k,v])=>o("cat",k,v[0])).join("")}</select><select data-f="pri" aria-label="Priorità">${o("pri","","Ogni priorità")}${o("pri","80","Priorità molto alta (80+)")}${o("pri","65","Consigliato (65+)")}${o("pri","50","Interessante (50+)")}</select><select data-f="ora" aria-label="Orari">${o("ora","","Ogni orario")}${o("ora","1","Compatibile con il lavoro")}</select><select data-f="st" aria-label="Stato">${o("st","","Ogni stato")}${D.stati.map(s=>o("st",s,s)).join("")}</select><select data-f="prezzo" aria-label="Prezzo">${o("prezzo","","Ogni prezzo")}${o("prezzo","gratis","Gratuito")}</select></div>`}
+function ca(){const L=filtra(visibili()),leg=`<div class="leg">${Object.values(CAT).map(c=>`<span style="--c:var(${c[1]})">${c[0]}</span>`).join("")}</div>`;let body="";
+ if(!MESE){const t=new Date();MESE=[t.getFullYear(),t.getMonth()]}
+ const [y,m]=MESE;
+ if(VISTA==="mese"){const off=(new Date(y,m,1).getDay()+6)%7,nd=new Date(y,m+1,0).getDate();let c=["lun","mar","mer","gio","ven","sab","dom"].map(x=>`<div class="h">${x}</div>`).join("");for(let i=0;i<off;i++)c+="<div></div>";
+  for(let g=1;g<=nd;g++){const ds=`${y}-${String(m+1).padStart(2,"0")}-${String(g).padStart(2,"0")}`,day=dt(ds);const ev=L.filter(e=>dt(e.dal.slice(0,10))<=day&&dt((e.al||e.dal).slice(0,10))>=day).sort((a,b)=>a.dal.localeCompare(b.dal));
+   c+=`<div class="${ds===oggi()?"today":""}"><span class="d">${g}</span>${ev.map(e=>`<span class="ev ${inConfl(e)?"x":""} ${["Iscritto","Partecipazione confermata"].includes(stato(e))?"isc":""}" style="--c:var(${CAT[e.cat||"co"][1]})" data-id="${esc(e.id)}" title="${esc(e.nome)}">${e.dal.slice(0,10)===ds&&hm(e.dal)?hm(e.dal)+" ":""}${esc(e.nome)}</span>`).join("")}</div>`}
+  body=`<div class="nav"><button data-m="-1" aria-label="Mese precedente">‹</button><span class="lab">${MESIL[m]} ${y}</span><button data-m="1" aria-label="Mese successivo">›</button></div><div class="cal">${c}</div><p class="m">Tocca un giorno colorato per aprire l'evento. Sul telefono le righe colorate sono gli eventi; la lista completa è in Agenda.</p>`}
+ else if(VISTA==="settimana"){const t=new Date();t.setHours(0,0,0,0);const lun=new Date(t.getTime()-((t.getDay()+6)%7)*864e5+(SETT||0)*7*864e5);let h="";for(let i=0;i<7;i++){const d=new Date(lun.getTime()+i*864e5),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");const ev=L.filter(e=>dt(e.dal.slice(0,10))<=d&&dt((e.al||e.dal).slice(0,10))>=d).sort((a,b)=>a.dal.localeCompare(b.dal));h+=`<div class="dy"><div class="lab">${GG[d.getDay()]} ${d.getDate()} ${MESI[d.getMonth()]}</div><div>${ev.map(riga).join("")||'<span class="m">—</span>'}</div></div>`}
+  body=`<div class="nav"><button data-w="-1" aria-label="Settimana precedente">‹</button><span class="lab">Settimana del ${lun.getDate()} ${MESI[lun.getMonth()]}</span><button data-w="1" aria-label="Settimana successiva">›</button></div><div class="wk">${h}</div>`}
+ else if(VISTA==="agenda")body=L.filter(e=>!finito(e)).sort((a,b)=>ini(a)-ini(b)).map(riga).join("")||'<p class="m">Nessun evento con questi filtri.</p>';
+ else{const by={};L.filter(e=>!e.privato&&!finito(e)).forEach(e=>{const k=e.dal.slice(0,7);(by[k]=by[k]||[]).push(e)});body=`<div class="yr">${Object.keys(by).sort().map(k=>`<div class="mo"><div class="lab">${MESI[+k.slice(5)-1]} ${k.slice(0,4)}</div><div>${by[k].sort((a,b)=>ini(a)-ini(b)).map(e=>`<div class="it" style="--c:var(${CAT[e.cat||"co"][1]})" data-id="${esc(e.id)}">${esc(e.nome)} <span class="m">· ${esc(e.citta||"")}${score(e)!=null?" · "+score(e):""}</span></div>`).join("")}</div></div>`).join("")}</div>`}
+ $("#ca").innerHTML=filtriHtml()+`<div class="sw" role="tablist">${[["mese","Mese"],["settimana","Settimana"],["agenda","Agenda"],["anno","Anno"]].map(([k,l])=>`<button aria-selected="${VISTA===k}" data-c="${k}">${l}</button>`).join("")}</div>`+leg+body}
+let SETT=0;
+/* ---------- esplora ---------- */
+function ex(){const L=filtra(ALL.filter(e=>!e.privato)).filter(e=>FIL.nasc||!mio(e).nascosto).sort((a,b)=>ORD==="data"?ini(a)-ini(b):(score(b)??-1)-(score(a)??-1));
+ $("#ex").innerHTML=`<div class="fil"><input id="q" type="search" placeholder="Cerca per nome, città, organizzatore" value="${esc(Q)}" aria-label="Cerca"><select id="ord" aria-label="Ordina"><option value="punteggio" ${ORD==="punteggio"?"selected":""}>Ordina per punteggio</option><option value="data" ${ORD==="data"?"selected":""}>Ordina per data</option></select></div>`+filtriHtml()+`<p class="m">${L.length} eventi · <button class="lnk" id="nuovoE">+ Aggiungi un evento a mano</button></p>`+L.map(riga).join("")}
+/* ---------- community ---------- */
+function co(){$("#co").innerHTML=`<p class="m">L'archivio delle realtà dell'ecosistema: chi organizza, come si entra, quando si incontrano.</p>`+D.community.sort((a,b)=>(D.seguo[b.id]?1:0)-(D.seguo[a.id]?1:0)||(a.nome||"").localeCompare(b.nome||"")).map(c=>{const pr=ALL.filter(e=>e.community===c.id&&!finito(e)).sort((a,b)=>ini(a)-ini(b));
+ return `<details style="--c:var(${CAT[c.cat||"co"][1]})"><summary>${D.seguo[c.id]?'<span class="flag f-isc">Seguita</span>':""}${c.verifica&&c.verifica!=="Attiva"?`<span class="flag f-ver">${esc(c.verifica)}</span>`:""}<div class="t">${esc(c.nome)}</div><div class="m">${esc(c.citta||"")} · ${esc(c.frequenza||"frequenza non nota")}</div></summary><div class="det">${c.descrizione?`<p>${esc(c.descrizione)}</p>`:""}<dl>
+ <dt>Ambito</dt><dd>${esc(c.ambito)||na}</dd><dt>Chi partecipa</dt><dd>${esc(c.membri)||na}</dd><dt>Come si entra</dt><dd>${esc(c.accesso)||na}</dd><dt>Costi</dt><dd>${esc(c.costi)||na}</dd>
+ <dt>Sito</dt><dd>${url(c.sito)?`<a href="${url(c.sito)}" rel="noopener">${esc(c.sito.replace(/^https?:\/\//,""))}</a>`:na}</dd><dt>Calendario</dt><dd>${url(c.calendario)?`<a href="${url(c.calendario)}" rel="noopener">apri</a>`:na}</dd><dt>Canali</dt><dd>${(c.canali||[]).filter(x=>url(x[1])).map(x=>`<a href="${url(x[1])}" rel="noopener">${esc(x[0])}</a>`).join(" · ")||na}</dd>
+ <dt>Prossimi incontri</dt><dd>${pr.map(e=>`<a href="#" data-id="${esc(e.id)}">${esc(e.nome)}</a>`).join(", ")||na}</dd><dt>Perché per te</dt><dd>${esc(c.rilevanza)||na}</dd><dt>Verificata il</dt><dd>${esc(c.verificato_il)||na}</dd></dl>
+ <div class="opts"><label>Seguo questa community<input type="checkbox" data-seg="${esc(c.id)}" ${D.seguo[c.id]?"checked":""}></label></div></div></details>`}).join("")}
+/* ---------- il mio percorso ---------- */
+function pe(){const L=ALL.filter(e=>!e.privato),grp=s=>L.filter(e=>stato(e)===s).sort((a,b)=>ini(a)-ini(b));
+ $("#pe").innerHTML=`<p><button class="lnk" id="nuovoE">+ Aggiungi evento a mano</button><button class="lnk" id="nuovoI">+ Aggiungi impegno privato</button></p>
+ <h2>Iscritto</h2>${[...grp("Iscritto"),...grp("Partecipazione confermata")].map(riga).join("")||'<p class="m">Nessuno.</p>'}
+ <h2>Da iscriversi</h2>${grp("Da iscriversi").map(riga).join("")||'<p class="m">Nessuno.</p>'}
+ <h2>Salvati e interessanti</h2>${[...grp("Interessato"),...L.filter(e=>mio(e).preferito&&stato(e)==="Da valutare")].map(riga).join("")||'<p class="m">Nessuno.</p>'}
+ <h2>Impegni privati</h2><p class="m">Solo tuoi: servono a trovare le sovrapposizioni.</p>${ALL.filter(e=>e.privato&&!finito(e)).sort((a,b)=>ini(a)-ini(b)).map(riga).join("")||'<p class="m">Nessuno.</p>'}
+ <h2>Partecipato</h2><p class="m">Per ogni evento: chi hai conosciuto, cosa hai imparato, follow-up. Lo scrivi nella nota dell'evento.</p>${grp("Partecipato").map(riga).join("")||'<p class="m">Ancora nessuno.</p>'}
+ <h2>Nascosti</h2>${L.filter(e=>mio(e).nascosto).map(riga).join("")||'<p class="m">Nessuno.</p>'}
+ <h2>Pesi del punteggio</h2><p class="m">Devono sommare 100. Valgono per tutti gli eventi.</p><div class="two">${Object.keys(DIM).map(k=>`<label class="fld"><span>${DIM[k]}</span><input type="number" min="0" max="100" data-peso="${k}" value="${D.pesi[k]}"></label>`).join("")}</div><button class="btn" id="salvaPesi">Salva i pesi</button><div class="msg" id="mpesi"></div>`}
+/* ---------- scheda evento ---------- */
+function ics(e){const z=n=>String(n).padStart(2,"0"),loc=d=>d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"T"+z(d.getHours())+z(d.getMinutes())+"00",gd=d=>d.getFullYear()+z(d.getMonth()+1)+z(d.getDate()),tx=t=>String(t||"").replace(/[\\,;]/g,"\\$&").replace(/\n/g,"\\n");
+ const all=e.dal.length<=10,tz=e.tz||"Europe/Rome";let a,b;if(all){a="DTSTART;VALUE=DATE:"+gd(ini(e));const f=dt((e.al||e.dal).slice(0,10));f.setDate(f.getDate()+1);b="DTEND;VALUE=DATE:"+gd(f)}else{a="DTSTART;TZID="+tz+":"+loc(ini(e));b="DTEND;TZID="+tz+":"+loc(fine(e))}
+ const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//IA//Eventi//IT","BEGIN:VEVENT","UID:"+e.id+"@ai.readgeopolitics.com","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z",a,b,"SUMMARY:"+tx(e.nome),"LOCATION:"+tx([e.luogo,e.citta].filter(Boolean).join(", ")),url(e.iscrizione||e.sito)?"URL:"+(e.iscrizione||e.sito):"","END:VEVENT","END:VCALENDAR"].filter(Boolean);
+ const k=document.createElement("a");k.href=URL.createObjectURL(new Blob([L.join("\r\n")],{type:"text/calendar"}));k.download=e.id+".ics";k.click()}
+function apri(id){const e=ALL.find(x=>x.id===id);if(!e)return;const m=mio(e),n=score(e),st=stato(e);
+ const conf=CONFL.filter(c=>c.a===e||c.b===e).map(c=>c.a===e?c.b:c.a);const altri=ALL.filter(x=>x!==e&&!finito(x)).sort((a,b)=>ini(a)-ini(b));
+ $("#shi").innerHTML=`<button class="x" id="chiudi" aria-label="Chiudi">×</button><div class="lab">${esc(CAT[e.cat||"co"][0])}${e.livello?" · "+LIV[e.livello]:""}</div><h2 style="margin-top:6px">${esc(e.nome)}</h2><div>${flags(e)}</div><div class="m">${quando(e)} · ${esc(e.citta||"")}</div>
+ ${conf.map(o=>{const nn=notaSovr(e,o);return `<div class="alert ${nn.length?"ok":""}"><div class="t">Si sovrappone a ${esc(o.nome)}</div><div class="m">${quando(o)}</div>${nn.map(x=>`<div>📝 ${esc(x)}</div>`).join("")}<button class="lnk" data-sovr="${esc(e.id)}|${esc(o.id)}">${nn.length?"Modifica nota":"Scrivi come la risolvi"}</button></div>`}).join("")}
+ ${e.divergenza?`<div class="alert" style="border-left-color:var(--dn)"><div class="lab">Le fonti divergono</div><div>${esc(e.divergenza)}</div></div>`:""}
+ ${e.breve?`<p>${esc(e.breve)}</p>`:""}${e.descrizione?`<p class="m">${esc(e.descrizione)}</p>`:""}
+ ${e.K?`<div class="kno"><b>Knowledge</b><span>${esc(e.K)}</span><b>Network</b><span>${esc(e.N)}</span><b>Opportunity</b><span>${esc(e.O)}</span></div>`:""}
+ <div class="lab" style="margin-top:14px">Il mio stato</div><div class="opts">${D.stati.map(s=>`<label>${s}<input type="radio" name="st" value="${s}" ${st===s?"checked":""}></label>`).join("")}</div><div class="msg" id="mst"></div>
+ <label class="fld"><span>Nota personale (persone, appunti, follow-up)</span><textarea id="nota">${esc(m.nota||"")}</textarea></label><button class="btn" id="salvaNota">Salva la nota</button><div class="msg" id="mnota"></div>
+ <div class="opts"><label>★ Preferito<input type="checkbox" id="pref" ${m.preferito?"checked":""}></label><label>Nascondi (non mi interessa)<input type="checkbox" id="nasc" ${m.nascosto?"checked":""}></label></div>
+ <div class="lab" style="margin-top:14px">Segna una sovrapposizione</div><p class="m">Quelle tra eventi a cui tieni e impegni privati le trovo da solo. Qui puoi segnarne altre, con una nota.</p>
+ <label class="fld"><span>Con</span><select id="sovCon"><option value="">Scegli…</option>${altri.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} · ${x.dal.slice(0,10)}</option>`).join("")}</select></label><label class="fld"><span>Nota (es. «vado solo alla seconda parte»)</span><input id="sovNota"></label><button class="btn" id="salvaSov">Segna la sovrapposizione</button><div class="msg" id="msov"></div>
+ <dl><dt>Organizzatore</dt><dd>${esc(e.org)||na}</dd><dt>Luogo</dt><dd>${e.luogo?esc(e.luogo)+(e.citta?", "+esc(e.citta):"")+` · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((e.luogo||"")+", "+(e.citta||""))}" rel="noopener">Mappa</a>`:na}</dd>
+ <dt>Prezzo</dt><dd>${esc(e.prezzo)||na}</dd><dt>Scadenze</dt><dd>${e.scadenza?esc(e.scadenza.testo)+(e.scadenza.data?" · "+esc(e.scadenza.data):""):na}</dd><dt>Iscrizione</dt><dd>${url(e.iscrizione)?`<a href="${url(e.iscrizione)}" rel="noopener">Link diretto</a>`:na}</dd><dt>Sito</dt><dd>${url(e.sito)?`<a href="${url(e.sito)}" rel="noopener">${esc(e.sito.replace(/^https?:\/\//,"").slice(0,50))}</a>`:na}</dd><dt>Programma</dt><dd>${url(e.programma)?`<a href="${url(e.programma)}" rel="noopener">apri</a>`:na}</dd>
+ <dt>Speaker</dt><dd>${esc(e.speaker_annunciati)||na}</dd><dt>Pubblico</dt><dd>${esc(e.pubblico)||na}</dd><dt>Founder e investitori</dt><dd>${esc(e.founder_investitori)||na}</dd><dt>Networking</dt><dd>${esc(e.networking)||na}</dd><dt>Lingua</dt><dd>${esc(e.lingua)||na}</dd><dt>Candidatura speaker</dt><dd>${esc(e.speaker)||na}</dd>
+ ${e.privato?"":`<dt>Stato verifica</dt><dd>${esc(e.verifica)||na}</dd><dt>Ultima verifica</dt><dd>${esc(e.verificato_il)||na}</dd><dt>Fonti</dt><dd>${(e.fonti||[]).filter(f=>url(f[1])).map(f=>`<a href="${url(f[1])}" rel="noopener">${esc(f[0])}</a>`).join(" · ")||na}</dd>`}${e.note?`<dt>Note della ricerca</dt><dd>${esc(e.note)}</dd>`:""}${e.nota?`<dt>Nota</dt><dd>${esc(e.nota)}</dd>`:""}</dl>
+ ${n!=null&&!e.privato?`<div class="lab" style="margin-top:12px">Punteggio ${n}/100 · ${fascia(n)}${e.provvisorio?" · provvisorio: mancano dati":""}</div><div class="bars">${Object.keys(D.pesi).map(k=>`<div><span>${DIM[k]} (${D.pesi[k]}%)</span><i><u style="width:${(+e.punteggi[k]||0)*10}%"></u></i><span>${e.punteggi[k]??"–"}/10</span></div>`).join("")}</div>${e.motivi?`<p class="m">${esc(e.motivi)}</p>`:""}<p class="m">Stima euristica, non una misura.</p>`:""}
+ <p><button class="lnk" id="ics">Esporta nel calendario (.ics)</button>${e.origine==="manuale"||e.privato?`<button class="lnk" id="modifica">Modifica</button><button class="lnk" id="togli" style="color:var(--red)">Togli</button>`:""}</p>`;
+ $("#sh").classList.add("on");document.body.style.overflow="hidden";$("#chiudi").focus();
+ const ok=(el,t,err)=>{const x=$(el);x.textContent=t;x.classList.toggle("err",!!err)};
+ const salva=(o,el)=>api({action:"ev_mio",id:e.id,...o}).then(j=>{if(!j.ok)return ok(el,j.error||"errore",1);D.mio[e.id]=j.mio;calcola();ok(el,"Salvato");tutto(1)}).catch(()=>ok(el,"Connessione assente",1));
+ document.querySelectorAll('#shi input[name=st]').forEach(r=>r.onchange=()=>salva({stato:r.value},"#mst"));
+ $("#salvaNota").onclick=()=>salva({nota:$("#nota").value},"#mnota");$("#pref").onchange=()=>salva({preferito:$("#pref").checked},"#mst");$("#nasc").onchange=()=>salva({nascosto:$("#nasc").checked},"#mst");
+ $("#salvaSov").onclick=()=>{const con=$("#sovCon").value;if(!con)return ok("#msov","Scegli l'evento",1);const s=(m.sovr||[]).filter(x=>x.con!==con);s.push({con,nota:$("#sovNota").value});salva({sovr:s},"#msov").then(()=>apri(e.id))};
+ $("#ics").onclick=()=>ics(e);if($("#modifica"))$("#modifica").onclick=()=>form(e.privato?"impegno":"evento",e);if($("#togli"))$("#togli").onclick=()=>{if(!confirm("Togliere «"+e.nome+"»?"))return;api({action:"ev_togli",id:e.id}).then(j=>{if(!j.ok)return alert(j.error);chiudi();carica()})};
+ bindSovr($("#shi"))}
+function bindSovr(root){root.querySelectorAll("[data-sovr]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const[a,c]=b.dataset.sovr.split("|"),A=ALL.find(x=>x.id===a),C=ALL.find(x=>x.id===c);if(!A||!C)return;const cur=notaSovr(A,C)[0]||"";const t=prompt("Come risolvi la sovrapposizione tra «"+A.nome+"» e «"+C.nome+"»?",cur);if(t===null)return;const s=(mio(A).sovr||[]).filter(x=>x.con!==c);s.push({con:c,nota:t});api({action:"ev_mio",id:a,sovr:s}).then(j=>{if(!j.ok)return alert(j.error);D.mio[a]=j.mio;calcola();tutto(1);if($("#sh").classList.contains("on"))apri(a)})})}
+function form(tipo,e){e=e||{};const imp=tipo==="impegno",d=(e.dal||"").slice(0,10),o=(e.dal||"").slice(11,16),d2=(e.al||"").slice(0,10),o2=(e.al||"").slice(11,16);
+ $("#shi").innerHTML=`<button class="x" id="chiudi" aria-label="Chiudi">×</button><h2>${e.id?"Modifica":"Aggiungi"} ${imp?"impegno privato":"evento"}</h2>${imp?'<p class="m">Visibile solo a te: serve a trovare le sovrapposizioni.</p>':""}
+ <label class="fld"><span>Nome</span><input id="fn" value="${esc(e.nome||"")}" required></label>
+ <div class="two"><label class="fld"><span>Giorno di inizio</span><input id="fd" type="date" value="${d}"></label><label class="fld"><span>Ora di inizio (vuota se tutto il giorno)</span><input id="fo" type="time" value="${o}"></label><label class="fld"><span>Giorno di fine</span><input id="fd2" type="date" value="${d2}"></label><label class="fld"><span>Ora di fine</span><input id="fo2" type="time" value="${o2}"></label></div>
+ <div class="two"><label class="fld"><span>Città</span><input id="fc" value="${esc(e.citta||"Milano")}"></label><label class="fld"><span>Luogo o indirizzo</span><input id="fl" value="${esc(e.luogo||"")}"></label></div>
+ ${imp?"":`<div class="two"><label class="fld"><span>Categoria</span><select id="fk">${Object.entries(CAT).filter(([k])=>k!=="pe").map(([k,v])=>`<option value="${k}" ${e.cat===k?"selected":""}>${v[0]}</option>`).join("")}</select></label><label class="fld"><span>Dove</span><select id="fv">${Object.entries(LIV).map(([k,v])=>`<option value="${k}" ${String(e.livello||1)===k?"selected":""}>${v}</option>`).join("")}</select></label></div>
+ <label class="fld"><span>Organizzatore</span><input id="fg" value="${esc(e.org||"")}"></label><label class="fld"><span>Link di iscrizione</span><input id="fi" type="url" value="${esc(e.iscrizione||"")}" placeholder="https://"></label>
+ <label class="fld"><span>Il mio stato</span><select id="fs">${D.stati.map(s=>`<option ${stato(e.id?e:{cat:"x"})===s?"selected":""}>${s}</option>`).join("")}</select></label>`}
+ <label class="fld"><span>Nota</span><textarea id="fx">${esc(e.nota||"")}</textarea></label><button class="btn" id="fsalva">Salva</button><div class="msg" id="fm"></div>`;
+ $("#sh").classList.add("on");document.body.style.overflow="hidden";
+ $("#fsalva").onclick=()=>{const dal=$("#fd").value+($("#fo").value?"T"+$("#fo").value:""),dd=$("#fd2").value||($("#fo2").value?$("#fd").value:""),al=dd?dd+($("#fo2").value?"T"+$("#fo2").value:""):"";
+  const ev={id:e.id,nome:$("#fn").value,dal,al,citta:$("#fc").value,luogo:$("#fl").value,nota:$("#fx").value};if(!imp)Object.assign(ev,{cat:$("#fk").value,livello:$("#fv").value,org:$("#fg").value,iscrizione:$("#fi").value});
+  api({action:"ev_salva",tipo:imp?"impegno":"evento",evento:ev,stato:imp?undefined:$("#fs").value}).then(j=>{if(!j.ok){$("#fm").textContent=j.error;$("#fm").classList.add("err");return}chiudi();carica().then(()=>apri(j.id))}).catch(()=>{$("#fm").textContent="Connessione assente";$("#fm").classList.add("err")})}}
+function chiudi(){$("#sh").classList.remove("on");document.body.style.overflow=""}
+$("#sh").onclick=e=>{if(e.target.id==="sh"||e.target.id==="chiudi")chiudi()};document.addEventListener("keydown",e=>{if(e.key==="Escape")chiudi()});
+/* ---------- collegamenti ---------- */
+function bind(){document.querySelectorAll(".row[data-id],.ev[data-id],.it[data-id],a[data-id]").forEach(r=>{r.onclick=ev=>{ev.preventDefault();apri(r.dataset.id)};r.onkeydown=ev=>{if(ev.key==="Enter")apri(r.dataset.id)}});
+ document.querySelectorAll("[data-f]").forEach(s=>s.onchange=()=>{FIL[s.dataset.f]=s.value;tutto()});
+ document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{VISTA=b.dataset.c;tutto()});
+ document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{let[y,m]=MESE;m+=+b.dataset.m;if(m<0){m=11;y--}if(m>11){m=0;y++}MESE=[y,m];tutto()});
+ document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{SETT+=+b.dataset.w;tutto()});
+ document.querySelectorAll("#nuovoE").forEach(b=>b.onclick=()=>form("evento"));document.querySelectorAll("#nuovoI").forEach(b=>b.onclick=()=>form("impegno"));
+ const q=$("#q");if(q){q.oninput=()=>{Q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{tutto();const n=$("#q");n.focus();n.setSelectionRange(Q.length,Q.length)},250)}}
+ const o=$("#ord");if(o)o.onchange=()=>{ORD=o.value;tutto()};
+ document.querySelectorAll("[data-seg]").forEach(c=>c.onchange=()=>api({action:"ev_segui",id:c.dataset.seg,segui:c.checked}).then(j=>{if(j.ok){D.seguo[c.dataset.seg]=c.checked;ov()}}));
+ const sp=$("#salvaPesi");if(sp)sp.onclick=()=>{const p={};document.querySelectorAll("[data-peso]").forEach(i=>p[i.dataset.peso]=+i.value);api({action:"ev_pesi",pesi:p}).then(j=>{const m=$("#mpesi");if(!j.ok){m.textContent=j.error;m.classList.add("err");return}D.pesi=j.pesi;tutto();$("#mpesi").textContent="Pesi salvati"})};
+ bindSovr(document.querySelector(".wrap"))}
+function tutto(){ov();ca();ex();co();pe();bind()}
+function carica(){return api({action:"ev_get"}).then(j=>{D=j;calcola();const ne=D.eventi.length,nc=D.community.length;$("#stato").textContent=(D.giro?"Ricerca aggiornata il "+D.giro.ultimo+" · ":"")+ne+" eventi · "+nc+" community";tutto()}).catch(e=>{if(String(e.message)!=="401")$("#stato").textContent="Non riesco a caricare i dati."})}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",String(x===b)));document.querySelectorAll(".v").forEach(v=>v.classList.toggle("on",v.id===b.dataset.v));scrollTo(0,0)});
+carica();
+</script></body></html>
