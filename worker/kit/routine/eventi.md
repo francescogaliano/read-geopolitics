@@ -24,6 +24,14 @@ COSA FAI A OGNI GIRO
    c. Italia: i grandi eventi nazionali.
    d. Europa e mondo: solo eventi che valgono una trasferta (Slush, Web Summit, VivaTech, 4YFN, South Summit, Bits & Pretzels, TechChill, SaaStock, AI Summit London, World Summit AI, NVIDIA GTC, Sifted Summit…). Soglia molto più alta che per Milano.
    Non selezionare solo eventi tecnici: contano soprattutto quelli con founder e investitori.
+   FONTI DA CONTROLLARE A OGNI GIRO (oltre ai siti degli eventi già in elenco):
+   - agende mensili: startupitalia.eu («Nell'agenda del futuro», eventi tech del mese), economyup.it (tag eventi-startup), assolombarda.it/servizi/startup (informazioni e appuntamenti), ice.it calendario startup e innovazione, milanotechevents.substack.com (ogni venerdì), dev.events per Milano;
+   - calendari Luma delle community in ev_community e di Italian Tech Alliance; Eventbrite «startup» Milano e Torino;
+   - siti dei grandi eventi: aiweek.it, aifestival.it, wemakefuture.it, wavebyvento.com, gitexitaly.com, 4yfn.com, vivatech.com, slush.org, websummit.com, bitsandpretzels.com, southsummit.io, riseof.ai, worldsummit.ai, ai.engineer, london.theaisummit.com.
+   APPUNTAMENTI RICORRENTI DA CERCARE (date non ancora uscite: crea l'evento solo quando c'è la data):
+   - Osservatorio trimestrale VC di Italian Tech Alliance e Growth Capital (gennaio, aprile, luglio, ottobre; Milano o altre città);
+   - Investor Day «Get it!» a Cariplo Factory (gennaio); demo day e investor day di TEF (ex B4i e PoliHub); Startup Career Day a Le Village (maggio); Travel Investor Day a SmartCityLab (maggio); Future Week Torino (maggio); ZeroUno (giugno, Milano); Founders Cove di Startup Geeks (novembre); SMAU Milano (autunno); tappe di SIOS (StartupItalia) durante l'anno; AI Salon Milano (mensile); AI Tinkerers Milano.
+   Ogni mese, controlla in particolare i 90 giorni successivi: nessun mese deve restare vuoto senza averlo cercato.
 4. NON DUPLICARE. Prima di creare un evento cerca tra quelli esistenti lo stesso nome, la stessa data e la stessa città, anche scritti in modo diverso. Se è lo stesso evento, aggiorna quello che c'è e aggiungi la fonte in "fonti".
 5. AGGIORNA LE COMMUNITY: per le community con verifica «Da verificare…» cerca attività recente (eventi negli ultimi 6 mesi). Aggiungi community nuove attive che organizzano incontri aperti a professionisti e aspiranti founder. Distingui sempre eventi pubblici, solo per soci, su invito.
 
