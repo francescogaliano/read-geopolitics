@@ -6,11 +6,14 @@
    - /ai/k            finestra di accesso usa-e-getta: si apre solo scrivendo la parola chiave (AI_PAROLA, default «#login») nella ricerca; chiede AI_PASSWORD (se manca, la password del pannello)
    - /ai/entra        scambia il gettone con il cookie di accesso. Il sito pubblico non ha nessun ingresso con password: /ai/accedi e /ai/login rispondono «non trovata»
    - /ai/esci         chiude la sessione
-   - /ai/api          POST: solo le azioni ai_* (aiPanelApi)
+   - /ai/api          POST: le azioni ai_* (aiPanelApi) e ev_* (eventi.js, solo con sessione)
+   - /ai/eventi       Eventi ed ecosistema (eventi.html): solo con sessione, 404 per tutti gli altri
    - /ai/manifest.webmanifest, /ai/icon-180|192|512.png   app sul telefono (simbolo del logo, senza scritta)
    I dati restano nelle collezioni ai_* del database (non vanno mai sul sito pubblico). */
 import { aiPanelApi } from "./ai.js";
 import { AI_PNG } from "./ai-icone.js";
+import { evApi } from "./eventi.js";
+import EV_HTML from "./eventi.html";
 
 const COOKIE = "ai_sess", MAX = 30 * 86400;
 const HEAD = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/ai/icon-180.png?v=3" type="image/png"><link rel="apple-touch-icon" href="/ai/icon-180.png?v=3"><link rel="manifest" href="/ai/manifest.webmanifest?v=3"><meta name="apple-mobile-web-app-title" content="IA"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0B1118"><meta name="robots" content="noindex">`;
@@ -83,6 +86,8 @@ export async function aiSito(request, env, p, method, url, h) {
         return new Response(JSON.stringify({ ok: true, storie: [], brevi: [], vai: "/ai/k?t=" + t }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       }
     }
+    /* 09/12/2026 Eventi ed ecosistema: solo con sessione, anche quando il sito è in modo pubblico */
+    if (b && /^ev_/.test(String(b.action || ""))) { if (!io) return h.fail(401, "unauthorized"); const r = await evApi(env, b); return new Response(JSON.stringify(r), { headers: { "content-type": "application/json", "cache-control": "no-store" } }); }
     if (!io && !pub) return h.fail(401, "unauthorized");
     if (!b || !["ai_get", "ai_cerca", "ai_approf", "ai_fonti", "ai_c360", "ai_persona", "ai_persona_foto"].includes(String(b.action || ""))) return h.fail(400, "azione_non_ammessa");
     b._pubblico = !io;
@@ -122,6 +127,7 @@ export async function aiSito(request, env, p, method, url, h) {
   }
   if (p === "/ai/entra" && method === "GET") { const t = String(url.searchParams.get("t") || ""), r = t && (await h.kvGet(env, "aitok:" + t)); if (t) await h.kvDel(env, "aitok:" + t); if (r && r.exp > Date.now()) return new Response(null, { status: 302, headers: { location: "/ai", "set-cookie": cookie(r.id, MAX) } }); return new Response(null, { status: 302, headers: { location: "/ai" } }); }
   if (p === "/ai/accedi" && method === "GET") return (await aiSessione(request, env, h)) ? new Response(null, { status: 302, headers: { location: "/ai" } }) : html(LOGIN, 200);
+  if ((p === "/ai/eventi" || p === "/ai/eventi/") && method === "GET") { /* privata: senza sessione non esiste, nemmeno in modo pubblico */ if (await aiSessione(request, env, h)) return html(EV_HTML.replace("<head>", "<head>" + HEAD)); return new Response("Pagina non trovata", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } }); }
   if ((p === "/ai" || p === "/ai/" || /^\/ai\/(temi|chiavi|filiera|protagonisti|filoni|archivio|clienti)\/?$/.test(p)) && method === "GET") { /* ogni vista ha il suo indirizzo: stessa pagina, la vista la sceglie la pagina */ if (await aiSessione(request, env, h)) return html(pagina(h.AI_HTML)); return env.AI_PUBBLICO === "1" ? html(pagina(h.AI_HTML).replace("<script>", "<script>window.AI_PUB=1;"), 200) : new Response("Pagina non trovata", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "x-robots-tag": "noindex" } }); }
   return h.fail(404, "not_found");
 }
