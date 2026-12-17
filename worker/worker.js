@@ -1099,7 +1099,7 @@ async function draftCreate(env, origin, b) {
 async function sondPostSet(env, date, q) {
   const t = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
   const sticker = t(q.sticker, 60), scad = String(q.scadenza || "");
-  if (sticker.length < 8 || !/^\d{4}-\d{2}-\d{2}$/.test(scad) || scad < date) return;
+  if (sticker.length < 8 || (scad && (!/^\d{4}-\d{2}-\d{2}$/.test(scad) || scad < date))) return; // v70: senza scadenza = domanda «lettura»
   const url = t(q.fonte && q.fonte.url, 300);
   const P = (await kvGet(env, "sond_post")) || {};
   P[date] = { tema: t(q.tema, 30), sticker, titolo: t(q.titolo, 160) || sticker, a: t(q.a, 20) || "Sì", b: t(q.b, 20) || "No", scadenza: scad, contesto: t(q.contesto, 180), perche: t(q.perche, 200), storia_id: t(q.storia_id, 40), attesa: ["probabile", "improbabile", "incerto"].includes(q.attesa) ? q.attesa : "", fonte: /^https:\/\//.test(url) ? { nome: t(q.fonte.nome, 40) || "fonte", url } : null };
@@ -1972,7 +1972,7 @@ async function sndDrawQ(c,q,band){const g=c.getContext("2d");await sndFonts();sn
  const toks=sndToks(q.titolo||q.sticker);let fs=96,L;for(;fs>=60;fs-=4){g.font="600 "+fs+"px 'IBM Plex Serif'";L=sndWrap(g,toks,888);if(L.length<=(band?4:5))break}
  const lh=Math.round(fs*1.1);for(const ln of L){sndLine(g,ln,96,y,"#EEF2F6","#E8B050");y+=lh}
  if(q.contesto){y+=34;g.font="400 38px 'IBM Plex Sans'";for(const ln of sndWrap(g,sndToks(q.contesto),888).slice(0,3)){sndLine(g,ln,96,y,"#B9C4CF","#B9C4CF");y+=52}}
- g.textAlign="center";g.fillStyle="#DCE3EA";g.font="400 38px 'IBM Plex Sans'";g.fillText("Domani il risultato. Il "+sndMesi(q.scadenza||SND.day),540,1580);g.fillText("vediamo chi ci ha preso.",540,1634);
+ g.textAlign="center";g.fillStyle="#DCE3EA";g.font="400 38px 'IBM Plex Sans'";if(q.scadenza){g.fillText("Domani il risultato. Il "+sndMesi(q.scadenza),540,1580);g.fillText("vediamo chi ci ha preso.",540,1634)}else{g.fillText("Domani i risultati:",540,1580);g.fillText("vediamo come l'avete letta.",540,1634)}
  g.fillStyle="#86B4EA";g.font="500 26px 'IBM Plex Mono'";podSpaced(g,"READGEOPOLITICS.COM",540,1780,6);return Math.max(y,0)}
 async function sndDrawR(c,q){const g=c.getContext("2d");await sndFonts();sndBg(g);const n=q.num,a=q.a||"Sì",b=q.b||"No";let y=330;
  sndKick(g,"Ieri vi abbiamo chiesto"+(q.tema?" · "+q.tema:""),y);y+=70;g.font="600 76px 'IBM Plex Serif'";for(const ln of sndWrap(g,sndToks(String(q.titolo||q.sticker).split("*").join("")),888).slice(0,4)){sndLine(g,ln,96,y,"#EEF2F6","#EEF2F6");y+=84}
@@ -5125,7 +5125,7 @@ async function sondMia(env, b) {
     const t = (x, n) => String(x || "").replace(/\s+/g, " ").trim().slice(0, n);
     const sticker = t(b.sticker, 60), scad = String(b.scadenza || "");
     if (sticker.length < 8) return { ok: false, error: "Scrivi la domanda breve (almeno 8 caratteri)." };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(scad) || scad < day) return { ok: false, error: "Scegli una scadenza da oggi in poi." };
+    if (scad && (!/^\d{4}-\d{2}-\d{2}$/.test(scad) || scad < day)) return { ok: false, error: "Scegli una scadenza da oggi in poi, oppure lasciala vuota per una domanda di lettura." };
     const url = t(b.url, 300);
     M[day] = { tema: t(b.tema, 30), sticker, titolo: t(b.titolo, 160) || sticker, a: t(b.a, 20) || "Sì", b: t(b.b, 20) || "No", scadenza: scad, contesto: t(b.contesto, 180), fonte: /^https:\/\//.test(url) ? { nome: t(b.fonte, 40) || "fonte", url } : null, attesa: "", scritta: new Date().toISOString() };
     SC[day] = MIA_N;
@@ -5748,7 +5748,7 @@ async function route(request, env, ctx) {
   if (method === "POST" && p === "/api/join") return await joinUser(request, env);
   if (method === "POST" && p === "/api/invito") return await invitoPubblico(request, env);
   if (method === "POST" && p === "/api/seen") return await seenUser(request, env);
-  if (method === "GET" && p === "/api/scommessa") { const d = romeToday(); const q = await scommessa(env, d); return json({ ok: true, day: d, q: q ? { tema: q.tema || "", titolo: q.titolo || "", sticker: q.sticker || "", a: q.a || "Sì", b: q.b || "No", scadenza: q.scadenza || "", contesto: q.contesto || "", storia_id: q.storia_id || "", poll: "p:" + d + ":" + q.n } : null }, 200, { ...CORS, "cache-control": "public, max-age=120" }); }
+  if (method === "GET" && p === "/api/scommessa") { const d = romeToday(); const q = await scommessa(env, d); return json({ ok: true, day: d, q: q ? { tema: q.tema || "", titolo: q.titolo || "", sticker: q.sticker || "", a: q.a || "Sì", b: q.b || "No", scadenza: q.scadenza || "", tipo: q.scadenza ? "scommessa" : "lettura", contesto: q.contesto || "", storia_id: q.storia_id || "", poll: "p:" + d + ":" + q.n } : null }, 200, { ...CORS, "cache-control": "public, max-age=120" }); }
   if (method === "POST" && p === "/api/vote") return await voteApi(request, env);
   if (method === "GET" && p === "/api/votes") return await votesApi(url, env);
   if (method === "POST" && (p === "/api/me" || p === "/api/newsletter")) return await nlApi(request, env, p);
