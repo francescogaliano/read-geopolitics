@@ -1077,7 +1077,7 @@ async function draftCreate(env, origin, b) {
   const type = isReel ? "reel" : (b.type || (urls.length > 1 ? "carousel" : "image"));
   const st = await igSettings(env);
   const f = st.formats[format] || { mode: "approva", time: "08:30" };
-  const d = { id, format, date, type, caption: igCaption(String(b.caption || "").slice(0, 2200)), image_urls: urls, ...(video ? { video_url: video.url, video_bytes: video.bytes, ...(Number.isFinite(+b.thumb_ms) && +b.thumb_ms > 0 && +b.thumb_ms < 90000 ? { thumb_ms: Math.round(+b.thumb_ms) } : {}) } : {}), template: clip(b.template, 40), req_id: clip(b.req_id, 40), ...(b.yt_title ? { yt_title: clip(String(b.yt_title).replace(/[<>]/g, "").replace(/\s+/g, " "), 100) } : {}), status: "bozza", mode: f.mode, publish_at: romeLocal(date, (format === "daily" && ((await igPlan(env))[romeDow(date) - 1] || {}).ora) || f.time || "08:30"), created_at: new Date().toISOString(), note: String(b.note || "").slice(0, 400), ...(typeof b.th_domanda === "string" && b.th_domanda.trim() ? { th_domanda: b.th_domanda.trim().slice(0, 500) } : {}) };
+  const d = { id, format, date, type, caption: igCaption(String(b.caption || "").slice(0, 2200)), image_urls: urls, ...(video ? { video_url: video.url, video_bytes: video.bytes, ...(Number.isFinite(+b.thumb_ms) && +b.thumb_ms > 0 && +b.thumb_ms < 90000 ? { thumb_ms: Math.round(+b.thumb_ms) } : {}) } : {}), template: clip(b.template, 40), req_id: clip(b.req_id, 40), ...(b.yt_title ? { yt_title: clip(String(b.yt_title).replace(/[<>]/g, "").replace(/\s+/g, " "), 100) } : {}), status: "bozza", mode: f.mode, publish_at: romeLocal(date, f.time || "08:30") /* l'ora la sceglie Francesco nel pannello (ora predefinita), per tutti i giorni */, created_at: new Date().toISOString(), note: String(b.note || "").slice(0, 400), ...(typeof b.th_domanda === "string" && b.th_domanda.trim() ? { th_domanda: b.th_domanda.trim().slice(0, 500) } : {}) };
   // v-anteprima (19/11/2026): tavola dei fotogrammi, esito dei controlli del kit e testi del video, per l'anteprima nel pannello
   if (isReel && b.tavola_b64) { try { d.tavola_url = await igStoreImage(env, origin, b.tavola_b64); } catch (e) { d.tavola_err = String((e && (e.detail || e.code)) || e).slice(0, 120); } }
   if (b.controlli && typeof b.controlli === "object") {
@@ -1497,14 +1497,10 @@ async function panelApi(env, origin, b, ctx) {
   }
   if (act === "settings") {
     const cur = await igSettings(env);
-    const prevTime = ((cur.formats || {}).daily || {}).time || "08:30";
     if (typeof b.paused === "boolean") cur.paused = b.paused;
     if (b.format && b.mode && ["approva", "auto"].includes(b.mode)) cur.formats[b.format] = { ...(cur.formats[b.format] || {}), mode: b.mode, time: /^\d{2}:\d{2}$/.test(b.time || "") ? b.time : (cur.formats[b.format] || {}).time || "08:30" };
-    if (b.format === "daily" && /^\d{2}:\d{2}$/.test(b.time || "") && b.time !== prevTime) { // l'ora predefinita passa ai giorni del piano che avevano la vecchia ora predefinita; i giorni con un'ora diversa la tengono
-      const pl = await igPlan(env);
-      await kvSet(env, "ig_plan", pl.map((x) => (x.ora === prevTime || x.ora === "08:30" ? { ...x, ora: b.time } : x)));
-      const oggi = romeToday(), d = await kvGet(env, "draft:" + oggi + "-daily");
-      const nuovo = d && romeLocal(oggi, ((await igPlan(env))[romeDow(oggi) - 1] || {}).ora || b.time);
+    if (b.format === "daily" && /^\d{2}:\d{2}$/.test(b.time || "")) { // la bozza di oggi in attesa prende subito la nuova ora, se è ancora nel futuro
+      const oggi = romeToday(), d = await kvGet(env, "draft:" + oggi + "-daily"), nuovo = romeLocal(oggi, b.time);
       if (d && d.status === "bozza" && !d.programma && Date.parse(nuovo) > Date.now()) { d.publish_at = nuovo; await kvSet(env, "draft:" + d.id, d); }
     }
     await kvSet(env, "ig_settings", cur);
