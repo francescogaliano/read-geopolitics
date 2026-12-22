@@ -89,10 +89,10 @@ export async function aiSito(request, env, p, method, url, h) {
     /* 09/12/2026 Eventi ed ecosistema: solo con sessione, anche quando il sito è in modo pubblico */
     if (b && /^ev_/.test(String(b.action || ""))) { if (!io) return h.fail(401, "unauthorized"); const r = await evApi(env, b); return new Response(JSON.stringify(r), { headers: { "content-type": "application/json", "cache-control": "no-store" } }); }
     if (!io && !pub) return h.fail(401, "unauthorized");
-    if (!b || !["ai_get", "ai_cerca", "ai_approf", "ai_fonti", "ai_c360", "ai_persona", "ai_persona_foto"].includes(String(b.action || ""))) return h.fail(400, "azione_non_ammessa");
+    if (!b || !["ai_get", "ai_glossa", "ai_cerca", "ai_approf", "ai_fonti", "ai_c360", "ai_persona", "ai_persona_foto"].includes(String(b.action || ""))) return h.fail(400, "azione_non_ammessa");
     b._pubblico = !io;
     if (pub && b.action === "ai_get") {
-      const k = new Request("https://ai.cache/get/" + encodeURIComponent(String(b.data || "oggi"))), hit = await caches.default.match(k);
+      const k = new Request("https://ai.cache/get/" + encodeURIComponent(String(b.data || "oggi")) + "/" + (Number(b.parte) || 0)), hit = await caches.default.match(k);
       if (hit) return hit;
       const r0 = await aiPanelApi(env, b, { kvGet: h.kvGet, kvSet: h.kvSet, romeToday: h.romeToday });
       if (!(r0 instanceof Response)) return r0 ? h.json(r0) : h.fail(404, "not_found");
