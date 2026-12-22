@@ -339,14 +339,15 @@ function fileCommons(u) {
 }
 /* una raccolta come stringa JSON pronta ("[...]"), costruita dal database: il Worker non la legge */
 /* modo pubblico: dalle chiavi escono solo i testi; mai lo stato di pubblicabilità (privato, solo per Francesco) né le previsioni interne */
-function soloPubblico(j) {
-  try { return JSON.stringify(JSON.parse(j).map((t) => { if (t && t.lettura) delete t.lettura.previsioni; for (const d of (t && t.dinamiche) || []) if (d && d.insight) delete d.insight.pubblicabile; return t; })); } catch (e) { return "[]"; }
-}
+/* 22/12/2026: la parte pubblica delle chiavi la ritaglia il database (prima: JSON.parse + stringify nel Worker) */
+const TESI_PUB = "json_set(CASE WHEN json_type(data,'$.dinamiche')='array' THEN json_set(json_remove(data,'$.lettura.previsioni'),'$.dinamiche',json((SELECT json_group_array(json(CASE WHEN d.type='object' THEN json_remove(d.value,'$.insight.pubblicabile') ELSE 'null' END)) FROM json_each(rdocs.data,'$.dinamiche') d))) ELSE json_remove(data,'$.lettura.previsioni') END,'$.id',key,'$._agg',updated_at)";
 async function raw(env, type, lim = 400, order = "key DESC", expr = "json_set(data,'$.id',key,'$._agg',updated_at)") {
   const r = await env.DB.prepare(`SELECT '[' || coalesce(group_concat(o, ','), '') || ']' AS j FROM (SELECT ${expr} AS o FROM rdocs WHERE type=?1 ORDER BY ${order} LIMIT ?2)`).bind(type, lim).first();
   return (r && r.j) || "[]";
 }
 async function coll(env, type, lim = 400) { return ((await env.DB.prepare("SELECT key, data, updated_at FROM rdocs WHERE type=?1 ORDER BY key DESC LIMIT ?2").bind(type, lim).all()).results || []).map((r) => ({ id: r.key, ...jp(r.data, {}), _agg: r.updated_at })); }
+
+const GL_CAMPI = ["titolo", "breve", "perche_breve", "due_righe", "perche_conta", "fatti", "lettura", "diversa", "come_funziona", "pro", "contro", "sintesi"];
 
 /* per le routine (token): GET /v1/ia/voci?ore=36 */
 export async function aiRoute(request, env, p, method, url, h) {
@@ -370,50 +371,65 @@ export async function aiRoute(request, env, p, method, url, h) {
 export async function aiPanelApi(env, b, h) {
   if (b.action === "ai_get") {
     /* Leggero per il Worker (22/11/2026): le raccolte grandi arrivano dal database già in JSON e passano così come sono
-       (niente JSON.parse/stringify nel Worker); si leggono davvero solo edizioni, glossario e clienti (proiettati). */
-    const edz = await coll(env, "ai_oggi", 60), data = String(b.data || ""), pub = b._pubblico === true;
-    if (pub) for (const e of edz) delete e.clienti; /* i clienti non escono mai dal modo privato */
-    const oggi = (data && edz.find((e) => e.id === data)) || edz[0] || null;
+       (niente JSON.parse/stringify nel Worker).
+       22/12/2026: anche edizioni e glossario. Prima si leggevano per intero 60 edizioni e vi si cercava ogni voce del glossario:
+       il lavoro cresceva ogni giorno fino a «Worker exceeded resource limits» (503). Ora arriva intera solo l'edizione aperta;
+       le storie di una voce del glossario si cercano quando la si apre (azione ai_glossa).
+       La pagina chiede i dati in due parti (parte 1 e 2, in parallelo) e le unisce: ogni richiesta ha il suo limite di calcolo. Senza «parte» arriva tutto. */
+    const data = String(b.data || ""), pub = b._pubblico === true;
     const ORD = "coalesce(CAST(data->>'$.ordine' AS REAL), 99), key";
     const cut30 = new Date(Date.now() - 31 * 864e5).toISOString().slice(0, 10);
     const NIENTE = Promise.resolve("[]");
-    const [tesi, adozione, approf, casi, attori, confronti, filoni, agenda, glossario, clienti, temi, prezzi, meccanismi, mappa, temiStorie, persone, trend, registro, copertura, controllo, menzioni, misure, osservazioni] = await Promise.all([
-      raw(env, "ai_tesi", 60, ORD).then((j) => (pub ? soloPubblico(j) : j)), raw(env, "ai_adozione", 40), raw(env, "ai_approf", 80, "key DESC", "json_set(json_remove(data,'$.sezioni'),'$.id',key,'$._agg',updated_at,'$.n_sezioni',coalesce(json_array_length(data,'$.sezioni'),0))"),
-      raw(env, "ai_casi", 600, "key DESC", "json_object('id',key,'chi',data->>'$.chi','settore',data->>'$.settore','settore_norm',data->>'$.settore_norm','paese',data->>'$.paese','area',data->>'$.area','tecnologia',data->>'$.tecnologia','modello',data->>'$.modello','cloud',data->>'$.cloud','deploy',data->>'$.deploy','partner',data->>'$.partner','stadio',data->>'$.stadio','cosa',data->>'$.cosa','dato',data->>'$.dato','misura',data->>'$.misura','data',data->>'$.data','iso',data->>'$.iso','chi_lo_dice',data->'$.chi_lo_dice','fonte',data->'$.fonte')"),
-      raw(env, "ai_attori", 40, ORD), raw(env, "ai_confronti", 20, ORD), raw(env, "ai_filoni", 300, "coalesce(data->>'$.aggiornato', updated_at) DESC"),
-      raw(env, "ai_agenda", 400, "coalesce(data->>'$.data', '9999'), key"),
-      coll(env, "ai_glossario", 2000),
-      env.DB.prepare("SELECT key, data->>'$.nome' nome, coalesce(data->>'$.settore', data->>'$.cluster', '') settore, data->>'$.sottocluster' sc, coalesce(data->'$.aree','{}') aree, coalesce(json_array_length(data,'$.eventi'),0) n FROM rdocs WHERE type='ai_clienti' ORDER BY key DESC LIMIT 80").all().then((r) => r.results || []),
-      raw(env, "ai_temi", 20), raw(env, "ai_prezzi", 60, "key DESC"), raw(env, "ai_meccanismi", 40), raw(env, "ai_mappa", 2),
-      env.DB.prepare("SELECT '[' || coalesce(group_concat(o, ','), '') || ']' AS j FROM (SELECT json_object('ed', r.key, 'i', CAST(j.key AS INTEGER), 'titolo', coalesce(j.value->>'$.titolo', j.value->>'$.breve', ''), 'tema_id', j.value->>'$.tema_id', 'tema', j.value->>'$.tema') AS o FROM rdocs r, json_each(r.data, '$.letture') j WHERE r.type='ai_oggi' AND r.key >= ?1 ORDER BY r.key DESC)").bind(cut30).first().then((r) => (r && r.j) || "[]"),
-      raw(env, "ai_persone", 80, "coalesce(CAST(data->>'$.ordine' AS REAL), 99), key", "json_object('id',key,'nome',data->>'$.nome','gruppo',data->>'$.gruppo','ruolo',data->>'$.ruolo','perche',data->>'$.perche','aziende',json(coalesce(data->'$.aziende','[]')),'ultima',json(coalesce(data->'$.notizie[0]','null')),'foto',json(coalesce((SELECT f.data FROM rdocs f WHERE f.type='ai_persone_foto' AND f.key=rdocs.key AND f.data->>'$.src' IS NOT NULL),'null')),'aggiornato',data->>'$.aggiornato')"),
+    const parte = Number(b.parte) || 0, uno = (...a) => (parte === 2 ? NIENTE : raw(env, ...a)), due = (...a) => (parte === 1 ? NIENTE : raw(env, ...a));
+    const [tesi, adozione, approf, casi, attori, confronti, filoni, agenda, glossario, clienti, temi, prezzi, meccanismi, mappa, temiStorie, persone, trend, registro, copertura, controllo, menzioni, misure, osservazioni, edizione, edizioni, toccati, previsioni] = await Promise.all([
+      uno("ai_tesi", 60, ORD, pub ? TESI_PUB : undefined), due("ai_adozione", 40), due("ai_approf", 80, "key DESC", "json_set(json_remove(data,'$.sezioni'),'$.id',key,'$._agg',updated_at,'$.n_sezioni',coalesce(json_array_length(data,'$.sezioni'),0))"),
+      due("ai_casi", 600, "key DESC", "json_object('id',key,'chi',data->>'$.chi','settore',data->>'$.settore','settore_norm',data->>'$.settore_norm','paese',data->>'$.paese','area',data->>'$.area','tecnologia',data->>'$.tecnologia','modello',data->>'$.modello','cloud',data->>'$.cloud','deploy',data->>'$.deploy','partner',data->>'$.partner','stadio',data->>'$.stadio','cosa',data->>'$.cosa','dato',data->>'$.dato','misura',data->>'$.misura','data',data->>'$.data','iso',data->>'$.iso','chi_lo_dice',data->'$.chi_lo_dice','fonte',data->'$.fonte')"),
+      uno("ai_attori", 40, ORD), uno("ai_confronti", 20, ORD), due("ai_filoni", 300, "coalesce(data->>'$.aggiornato', updated_at) DESC"),
+      due("ai_agenda", 400, "coalesce(data->>'$.data', '9999'), key"),
+      uno("ai_glossario", 2000, "key DESC", "json_set(json_remove(data,'$._agg','$.storie'),'$.id',key)"),
+      parte === 2 ? [] : env.DB.prepare("SELECT key, data->>'$.nome' nome, coalesce(data->>'$.settore', data->>'$.cluster', '') settore, data->>'$.sottocluster' sc, coalesce(data->'$.aree','{}') aree, coalesce(json_array_length(data,'$.eventi'),0) n FROM rdocs WHERE type='ai_clienti' ORDER BY key DESC LIMIT 80").all().then((r) => r.results || []),
+      uno("ai_temi", 20), uno("ai_prezzi", 60, "key DESC"), due("ai_meccanismi", 40), uno("ai_mappa", 2),
+      parte === 2 ? NIENTE : env.DB.prepare("SELECT '[' || coalesce(group_concat(o, ','), '') || ']' AS j FROM (SELECT json_object('ed', r.key, 'i', CAST(j.key AS INTEGER), 'titolo', coalesce(j.value->>'$.titolo', j.value->>'$.breve', ''), 'tema_id', j.value->>'$.tema_id', 'tema', j.value->>'$.tema') AS o FROM rdocs r, json_each(r.data, '$.letture') j WHERE r.type='ai_oggi' AND r.key >= ?1 ORDER BY r.key DESC)").bind(cut30).first().then((r) => (r && r.j) || "[]"),
+      due("ai_persone", 80, "coalesce(CAST(data->>'$.ordine' AS REAL), 99), key", "json_object('id',key,'nome',data->>'$.nome','gruppo',data->>'$.gruppo','ruolo',data->>'$.ruolo','perche',data->>'$.perche','aziende',json(coalesce(data->'$.aziende','[]')),'ultima',json(coalesce(data->'$.notizie[0]','null')),'foto',json(coalesce((SELECT f.data FROM rdocs f WHERE f.type='ai_persone_foto' AND f.key=rdocs.key AND f.data->>'$.src' IS NOT NULL),'null')),'aggiornato',data->>'$.aggiornato')"),
       /* 27/11/2026: i trend (la parte «privato» non esce mai nel modo pubblico) e la memoria del metodo (solo privato) */
-      raw(env, "ai_trend", 40, "coalesce(data->>'$.ordine','9'), key", pub ? "json_remove(json_set(data,'$.id',key,'$._agg',updated_at),'$.privato')" : undefined),
-      pub ? NIENTE : raw(env, "ai_registro", 400, "coalesce(data->>'$.data','') DESC, key"),
-      pub ? NIENTE : raw(env, "ai_copertura", 6, "key DESC"),
-      pub ? NIENTE : raw(env, "ai_controllo", 6, "key DESC"),
-      pub ? NIENTE : raw(env, "ai_menzioni", 26, "key DESC"),
-      raw(env, "ai_misure", 200, "key"), raw(env, "ai_osservazioni", 2000, "key"),
+      due("ai_trend", 40, "coalesce(data->>'$.ordine','9'), key", pub ? "json_remove(json_set(data,'$.id',key,'$._agg',updated_at),'$.privato')" : undefined),
+      pub ? NIENTE : due("ai_registro", 400, "coalesce(data->>'$.data','') DESC, key"),
+      pub ? NIENTE : due("ai_copertura", 6, "key DESC"),
+      pub ? NIENTE : due("ai_controllo", 6, "key DESC"),
+      pub ? NIENTE : due("ai_menzioni", 26, "key DESC"),
+      due("ai_misure", 200, "key"), due("ai_osservazioni", 2000, "key"),
+      /* l'edizione chiesta, o l'ultima se manca; i clienti non escono mai dal modo privato */
+      parte === 2 ? "null" : env.DB.prepare(`SELECT json_set(${pub ? "json_remove(data,'$.clienti')" : "data"},'$.id',key,'$._agg',updated_at) AS j FROM rdocs WHERE type='ai_oggi' ORDER BY (key=?1) DESC, key DESC LIMIT 1`).bind(data).first().then((r) => (r && r.j) || "null"),
+      uno("ai_oggi", 60, "key DESC", "json_object('id',key,'frase',coalesce(data->>'$.frase',''),'titolo',coalesce(data->>'$.titolo',''))"),
+      pub || parte === 2 ? [] : env.DB.prepare("SELECT r.key ed, c.value v FROM (SELECT key, data FROM rdocs WHERE type='ai_oggi' ORDER BY key DESC LIMIT 60) r, json_each(r.data,'$.clienti') c WHERE c.type='object' ORDER BY r.key DESC, c.key").all().then((r) => r.results || []),
+      /* 25/11/2026: previsioni private delle chiavi (mai nel modo pubblico) */
+      pub ? "null" : uno("ai_previsioni", 2000, "key", "json_set(data,'$.id',key)"),
     ]);
-    /* glossario: in quali letture delle ultime edizioni compare ogni voce (termine o alias, parola intera) */
-    const testi = []; for (const e of edz) (e.letture || []).forEach((l, i) => testi.push({ data: e.id, i, breve: l.breve || l.titolo || "", t: JSON.stringify([l.titolo, l.breve, l.perche_breve, l.due_righe, l.perche_conta, l.fatti, l.lettura, l.diversa, l.come_funziona, l.pro, l.contro, l.sintesi]) }));
-    const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const gl = glossario.map((g) => { const T = [g.termine, ...(Array.isArray(g.alias) ? g.alias : [])].filter((x) => x && String(x).length > 2); let st = [];
-      if (T.length && testi.length) { try { const re = new RegExp("(^|[^\\p{L}\\p{N}])(" + T.map((x) => reEsc(String(x))).join("|") + ")(?=$|[^\\p{L}\\p{N}])", "u"); st = testi.filter((x) => re.test(x.t)).slice(0, 12).map(({ data, i, breve }) => ({ data, i, breve })); } catch (e) {} }
-      const { _agg, ...r } = g; return { ...r, storie: st }; });
-    const tocchi = {}; for (const e of edz) for (const c of e.clienti || []) for (const n of c.clienti || []) (tocchi[n] = tocchi[n] || []).push({ data: e.id, testo: c.testo, perche: c.perche, tesi: c.tesi || null });
-    const stato = (await h.kvGet(env, K_STATO)) || {};
-    const c360 = new Set(pub ? [] : ((await env.DB.prepare("SELECT key FROM rdocs WHERE type='ai_c360'").all()).results || []).map((r) => r.key));
+    const tocchi = {}; for (const t of toccati) { const c = jp(t.v, {}); for (const n of c.clienti || []) (tocchi[n] = tocchi[n] || []).push({ data: t.ed, testo: c.testo, perche: c.perche, tesi: c.tesi || null }); }
+    const stato = parte === 2 ? {} : (await h.kvGet(env, K_STATO)) || {};
+    const c360 = new Set(pub || parte === 2 ? [] : ((await env.DB.prepare("SELECT key FROM rdocs WHERE type='ai_c360'").all()).results || []).map((r) => r.key));
     /* 24/11/2026: i giri della routine «aggiornamenti_ai» di oggi (solo modo privato) */
-    const aggR = pub ? null : await env.DB.prepare("SELECT data FROM rdocs WHERE type='ai_agg' AND key=?").bind(h.romeToday()).first().catch(() => null);
+    const aggR = pub || parte === 2 ? null : await env.DB.prepare("SELECT data FROM rdocs WHERE type='ai_agg' AND key=?").bind(h.romeToday()).first().catch(() => null);
     let agg = null; try { agg = aggR && aggR.data ? JSON.parse(aggR.data) : null; } catch (e) { agg = null; }
-    /* 25/11/2026: previsioni private delle chiavi (mai nel modo pubblico) */
-    const previsioni = pub ? null : (((await env.DB.prepare("SELECT key, data FROM rdocs WHERE type='ai_previsioni'").all().catch(() => ({ results: [] }))).results) || []).map((r) => { try { return { ...JSON.parse(r.data), id: r.key }; } catch (e) { return null; } }).filter(Boolean);
-    const base = { ok: true, privato: !pub, oggi: h.romeToday(), edizione: oggi, agg, previsioni, edizioni: edz.map((e) => ({ id: e.id, frase: e.frase || "", titolo: e.titolo || "" })), livelli: AI_LIVELLI, glossario: gl, aree: AI_AREE, tecnologie: AI_TECNOLOGIE, capacita: AI_CAPACITA,
+    const base = { ok: true, privato: !pub, oggi: h.romeToday(), agg, livelli: AI_LIVELLI, aree: AI_AREE, tecnologie: AI_TECNOLOGIE, capacita: AI_CAPACITA,
       clienti: pub ? [] : clienti.map((c) => ({ id: c.key, nome: c.nome, settore: c.settore, sc: c.sc || null, aree: jp(c.aree, {}), n_eventi: c.n, tocchi: (tocchi[c.nome] || []).slice(0, 8), v360: c360.has(c.key) })),
       fonti: { totale: AI_FONTI.length, ok: AI_FONTI.filter((f) => stato[f.id] && stato[f.id].ok).length, provate: Object.keys(stato).length } };
-    const s = JSON.stringify(base).slice(0, -1) + `,"tesi":${tesi},"adozione":${adozione},"approf":${approf},"casi":${casi},"attori":${attori},"confronti":${confronti},"filoni":${filoni},"agenda":${agenda},"temi":${temi},"prezzi":${prezzi},"meccanismi":${meccanismi},"mappa":${mappa},"temi_storie":${temiStorie},"persone":${persone},"trend":${trend},"registro":${registro},"copertura":${copertura},"controllo":${controllo},"menzioni":${menzioni},"misure":${misure},"osservazioni":${osservazioni}}`;
+    const p1 = `,"edizione":${edizione},"edizioni":${edizioni},"glossario":${glossario},"previsioni":${previsioni},"tesi":${tesi},"attori":${attori},"confronti":${confronti},"temi":${temi},"prezzi":${prezzi},"mappa":${mappa},"temi_storie":${temiStorie}`;
+    const p2 = `"adozione":${adozione},"approf":${approf},"casi":${casi},"filoni":${filoni},"agenda":${agenda},"meccanismi":${meccanismi},"persone":${persone},"trend":${trend},"registro":${registro},"copertura":${copertura},"controllo":${controllo},"menzioni":${menzioni},"misure":${misure},"osservazioni":${osservazioni}`;
+    const s = parte === 2 ? `{"ok":true,${p2}}` : JSON.stringify(base).slice(0, -1) + p1 + (parte === 1 ? "}" : "," + p2 + "}");
     return new Response(s, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+  }
+  /* 22/12/2026: in quali storie delle ultime 60 edizioni compare una voce del glossario (termine o alias, parola intera).
+     Il database sceglie le storie che contengono il testo; qui si controlla solo che sia una parola intera. */
+  if (b.action === "ai_glossa") {
+    const r = await env.DB.prepare("SELECT data FROM rdocs WHERE type='ai_glossario' AND key=?1").bind(String(b.id || "").slice(0, 120)).first(), g = r ? jp(r.data, null) : null;
+    if (!g) return { ok: false, storie: [] };
+    const T = [g.termine, ...(Array.isArray(g.alias) ? g.alias : [])].filter((x) => x && String(x).length > 2).map(String).slice(0, 30);
+    if (!T.length) return { ok: true, storie: [] };
+    const testo = GL_CAMPI.map((c) => `coalesce(j.value->>'$.${c}','')`).join("||' | '||");
+    const R = (await env.DB.prepare(`SELECT ed, i, breve, t FROM (SELECT r.key ed, j.key i, coalesce(nullif(j.value->>'$.breve',''), j.value->>'$.titolo', '') breve, ${testo} t FROM (SELECT key, data FROM rdocs WHERE type='ai_oggi' ORDER BY key DESC LIMIT 60) r, json_each(r.data,'$.letture') j) WHERE ${T.map((_, i) => `instr(t,?${i + 1})>0`).join(" OR ")} ORDER BY ed DESC, i LIMIT 60`).bind(...T).all()).results || [];
+    const re = new RegExp("(^|[^\\p{L}\\p{N}])(" + T.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(?=$|[^\\p{L}\\p{N}])", "u");
+    return { ok: true, storie: R.filter((x) => re.test(x.t)).slice(0, 12).map((x) => ({ data: x.ed, i: x.i, breve: x.breve })) };
   }
   /* ricerca nell'archivio delle edizioni (titolo, frase, letture, brevi): dal 22/11/2026 */
   if (b.action === "ai_cerca") {
